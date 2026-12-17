@@ -680,6 +680,20 @@ class Store extends ChangeNotifier {
 
   int get trackedWords => words.length;
 
+  /// How many word cards there are to review: one per word, not one per place
+  /// the word appears. The old counter summed every lesson's word list, so the
+  /// same word counted two or three times and the total read 2,793 when there
+  /// are 2,534 words.
+  int get reviewWordCount {
+    final seen = <String>{};
+    for (final lesson in reviewLessons) {
+      for (final word in lesson.words) {
+        seen.add(wordKey(word));
+      }
+    }
+    return seen.length;
+  }
+
   int get settledWords => words.values.where((w) => w.stage >= 3).length;
 
   static String dayKey(DateTime date) =>

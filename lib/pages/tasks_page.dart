@@ -37,6 +37,8 @@ class _LessonTasksPageState extends State<LessonTasksPage> {
   bool hasRecording = false;
   String? notice;
   bool? saidIt;
+  bool showSpeakModel = false;
+  bool showWriteModel = false;
 
   @override
   void dispose() {
@@ -46,12 +48,27 @@ class _LessonTasksPageState extends State<LessonTasksPage> {
     super.dispose();
   }
 
-  String get model => widget.lesson.words
-      .firstWhere(
-        (word) => word.example != null && word.example!.isNotEmpty,
-        orElse: () => widget.lesson.words.first,
-      )
-      .speakable;
+  Word get modelWord => widget.lesson.words.firstWhere(
+    (word) => word.example != null && word.example!.isNotEmpty,
+    orElse: () => widget.lesson.words.first,
+  );
+
+  String get model => modelWord.speakable;
+
+  String get modelGloss => modelWord.exampleAr ?? modelWord.ar;
+
+  /// One valid answer to the writing prompt: three real sentences from this
+  /// lesson's own words, each with its Arabic meaning.
+  List<(String, String)> get writingModel {
+    final out = <(String, String)>[];
+    for (final word in widget.lesson.words) {
+      final example = word.example;
+      if (example == null || example.trim().isEmpty) continue;
+      out.add((example, word.exampleAr ?? word.ar));
+      if (out.length == 3) break;
+    }
+    return out;
+  }
 
   Future<void> _startRecording() async {
     timer?.cancel();
@@ -149,19 +166,46 @@ class _LessonTasksPageState extends State<LessonTasksPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    model,
-                    style: TextStyle(
-                      fontSize: 17,
-                      height: 1.5,
-                      fontWeight: FontWeight.w700,
-                      color: m.inkColor,
+                if (showSpeakModel) ...[
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      model,
+                      style: TextStyle(
+                        fontSize: 17,
+                        height: 1.5,
+                        fontWeight: FontWeight.w700,
+                        color: m.inkColor,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 10),
+                  const SizedBox(height: 6),
+                  Text(
+                    modelGloss,
+                    style: TextStyle(fontSize: 12.5, height: 1.6, color: m.muted),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'واحدة من إجابات كتير — مش الجملة الوحيدة اللي تنفع.',
+                    style: TextStyle(fontSize: 11.5, height: 1.6, color: m.faint),
+                  ),
+                  const SizedBox(height: 10),
+                ] else ...[
+                  Text(
+                    'اسمع الجملة الأول، قولها بصوت عالي، وبعدين شوف النص وقارن.',
+                    style: TextStyle(fontSize: 12.5, height: 1.7, color: m.muted),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () => setState(() => showSpeakModel = true),
+                    icon: const Icon(Icons.visibility_outlined, size: 18),
+                    label: const Text('شوف إجابة نموذجية'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(42),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 Row(
                   children: [
                     Expanded(
@@ -338,6 +382,47 @@ class _LessonTasksPageState extends State<LessonTasksPage> {
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                if (showWriteModel) ...[
+                  for (final line in writingModel) ...[
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(
+                        line.$1,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          height: 1.6,
+                          fontWeight: FontWeight.w700,
+                          color: m.inkColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      line.$2,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.6,
+                        color: m.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  Text(
+                    'واحدة من إجابات كتير — جمل من الدرس ده، ومش لازم تكتب نفسها.',
+                    style: TextStyle(fontSize: 11.5, height: 1.6, color: m.faint),
+                  ),
+                ] else
+                  OutlinedButton.icon(
+                    onPressed: writingModel.isEmpty
+                        ? null
+                        : () => setState(() => showWriteModel = true),
+                    icon: const Icon(Icons.visibility_outlined, size: 18),
+                    label: const Text('شوف إجابة نموذجية'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(42),
                     ),
                   ),
               ],

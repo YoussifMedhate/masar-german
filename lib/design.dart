@@ -3,6 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 String str(Object? raw) => raw is String ? raw : '';
 
+/// The version the About panel shows. A test compares it with pubspec.yaml, so
+/// it cannot drift behind the build the way "الإصدار 1.3.0" did.
+const appVersion = '1.9.0';
+
 const _isoStart = '\u2066';
 const _isoEnd = '\u2069';
 

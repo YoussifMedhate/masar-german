@@ -10,6 +10,7 @@ import 'package:masar_german/main.dart';
 import 'package:masar_german/pages/level_page.dart';
 import 'package:masar_german/pages/level_check_page.dart';
 import 'package:masar_german/pages/daily_plan_page.dart';
+import 'package:masar_german/content_loader.dart';
 import 'package:masar_german/pages/checkpoint_page.dart';
 import 'package:masar_german/pages/lesson_page.dart';
 import 'package:masar_german/pages/levels_page.dart';
@@ -122,6 +123,50 @@ void main() {
   testWidgets('home dark', (tester) async {
     await start(tester, HomeShell(await seeded()), dark: Brightness.dark);
     await shoot(tester, '02_home_dark');
+  });
+
+  testWidgets('sample answers in the speaking and writing tasks', (tester) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    final lesson = levelA1.lessons.firstWhere(
+      (l) => l.words.where((w) => (w.example ?? '').isNotEmpty).length >= 3,
+    );
+    await start(tester, LessonTasksPage(lesson, store: store));
+    await shoot(tester, '25_tasks_before_model');
+    await tester.tap(find.text('شوف إجابة نموذجية').first);
+    await tester.pumpAndSettle();
+    await shoot(tester, '26_tasks_speak_model');
+    await tester.drag(find.byType(ListView), const Offset(0, -1500));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('شوف إجابة نموذجية').first);
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await shoot(tester, '27_tasks_writing_model');
+  });
+
+  testWidgets('settings counts the real number of words', (tester) async {
+    final levels = [levelA1, loadLevel('a2'), loadLevel('b1')];
+    final raw = File('assets/content/extra_words.json').readAsStringSync();
+    for (final level in levels) {
+      level.packs.addAll(buildPacks(level.code, raw));
+    }
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: levels,
+    );
+    await store.load();
+    await start(tester, HomeShell(store));
+    await tester.tap(navItem('الإعدادات'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await shoot(tester, '28_settings_words');
   });
 
   testWidgets('unit checkpoint', (tester) async {

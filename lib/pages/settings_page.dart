@@ -210,10 +210,7 @@ class SettingsPage extends StatelessWidget {
                 context,
                 'كلمات في المراجعة',
                 store.trackedWords,
-                store.reviewLessons.fold<int>(
-                  0,
-                  (sum, l) => sum + l.words.length,
-                ),
+                store.reviewWordCount,
               ),
               _skill(
                 context,
@@ -393,7 +390,7 @@ class SettingsPage extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'الإصدار 1.3.0',
+                'الإصدار $appVersion',
                 style: TextStyle(fontSize: 11.5, color: m.faint),
               ),
             ],

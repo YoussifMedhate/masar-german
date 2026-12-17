@@ -23,7 +23,8 @@ const extraWordsAsset = 'assets/content/extra_words.json';
 
 /// Builds one themed pack per (level, theme) from the extra vocabulary file.
 /// A missing file simply means no packs, so older content still loads.
-List<Lesson> _packsFor(String levelCode, String raw) {
+/// Public so a test can prove the ids stay put when the file is rebuilt.
+List<Lesson> buildPacks(String levelCode, String raw) {
   final data = jsonDecode(raw) as Map<String, Object?>;
   final words = (data['words'] as List<Object?>? ?? const []);
   final byTheme = <String, List<Word>>{};
@@ -44,12 +45,10 @@ List<Lesson> _packsFor(String levelCode, String raw) {
     byTheme.putIfAbsent(theme, () => []).add(word);
   }
   final packs = <Lesson>[];
-  var index = 0;
   for (final entry in byTheme.entries) {
-    index++;
     packs.add(
       Lesson(
-        id: 'extra-${levelCode.toLowerCase()}-$index',
+        id: 'extra-${levelCode.toLowerCase()}-${_themeId(entry.key)}',
         number: 0,
         title: entry.key,
         subtitle: 'كلمات الموضوع',
@@ -61,6 +60,18 @@ List<Lesson> _packsFor(String levelCode, String raw) {
     );
   }
   return packs;
+}
+
+/// A pack's id comes from its theme name, not from where the theme happens to
+/// sit in the file. Adding a theme, reordering the file or rebuilding the pack
+/// never moves saved progress or a favourite onto another pack.
+String _themeId(String theme) {
+  var hash = 0x811c9dc5;
+  for (final unit in theme.trim().toLowerCase().codeUnits) {
+    hash ^= unit;
+    hash = (hash * 0x01000193) & 0xffffffff;
+  }
+  return hash.toRadixString(16).padLeft(8, '0');
 }
 
 String? _prepOf(String prep) {
@@ -92,7 +103,7 @@ Future<List<Level>> loadLevels({
   try {
     final raw = await rootBundle.loadString(extraWordsAsset);
     for (final level in levels) {
-      level.packs.addAll(_packsFor(level.code, raw));
+      level.packs.addAll(buildPacks(level.code, raw));
     }
   } catch (error) {
     debugPrint('extra vocabulary could not be loaded: $error');

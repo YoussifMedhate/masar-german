@@ -33,6 +33,7 @@ class _PracticePageState extends State<PracticePage> {
   final ordered = <String>[];
   int index = 0;
   bool? correct;
+  bool showModel = false;
   bool finished = false;
   int right = 0;
 
@@ -71,6 +72,7 @@ class _PracticePageState extends State<PracticePage> {
     setState(() {
       index++;
       correct = null;
+      showModel = false;
       typed.clear();
       ordered.clear();
     });
@@ -297,6 +299,48 @@ class _PracticePageState extends State<PracticePage> {
                       MixedText(
                         detail,
                         style: TextStyle(fontSize: 12, color: m.muted),
+                      ),
+                  ],
+                  if ((exercise.word.example ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    if (showModel) ...[
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Text(
+                          exercise.word.example!,
+                          style: TextStyle(
+                            fontSize: 14,
+                            height: 1.6,
+                            fontWeight: FontWeight.w700,
+                            color: m.inkColor,
+                          ),
+                        ),
+                      ),
+                      if ((exercise.word.exampleAr ?? '').isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          exercise.word.exampleAr!,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.6,
+                            color: m.muted,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 4),
+                      Text(
+                        'واحدة من إجابات كتير — مش لازم تكتب نفس الجملة.',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.6,
+                          color: m.faint,
+                        ),
+                      ),
+                    ] else
+                      TextButton.icon(
+                        onPressed: () => setState(() => showModel = true),
+                        icon: const Icon(Icons.visibility_outlined, size: 16),
+                        label: const Text('شوف إجابة نموذجية'),
                       ),
                   ],
                 ],
