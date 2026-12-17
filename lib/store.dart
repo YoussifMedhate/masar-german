@@ -156,49 +156,82 @@ class Store extends ChangeNotifier {
 
   List<Word> wordsOf(Lesson lesson) => lesson.words;
 
+  /// The one file format this app reads and writes. Bump it only with a
+  /// migration; the importer refuses anything newer.
+  static const progressVersion = 1;
+
   Future<void> load() async {
     final raw = await _storage.read();
     if (raw != null && raw.isNotEmpty) {
       try {
-        final data = jsonDecode(raw) as Map<String, Object?>;
-        appearance = (data['appearance'] as String?) ?? 'system';
-        final stored = data['activeLevel'] as String?;
-        if (stored != null && levelByCode(stored) != null) activeLevel = stored;
-        for (final id in (data['done'] as List<Object?>? ?? const [])) {
-          if (id is String) doneLessons.add(id);
-        }
-        for (final day in (data['days'] as List<Object?>? ?? const [])) {
-          if (day is String) studyDays.add(day);
-        }
-        final rawWords = (data['words'] as Map<String, Object?>?) ?? const {};
-        rawWords.forEach((key, value) {
-          if (value is Map<String, Object?>) {
-            words[key] = WordState.fromJson(value);
-          }
-        });
+        _apply(jsonDecode(raw) as Map<String, Object?>);
       } catch (_) {
         // A corrupt file should never keep him out of the app.
-        doneLessons.clear();
-        words.clear();
-        studyDays.clear();
+        _clearProgress();
       }
     }
     loaded = true;
     notifyListeners();
   }
 
+  void _apply(Map<String, Object?> data) {
+    appearance = (data['appearance'] as String?) ?? 'system';
+    final stored = data['activeLevel'] as String?;
+    if (stored != null && levelByCode(stored) != null) activeLevel = stored;
+    for (final id in (data['done'] as List<Object?>? ?? const [])) {
+      if (id is String) doneLessons.add(id);
+    }
+    for (final day in (data['days'] as List<Object?>? ?? const [])) {
+      if (day is String) studyDays.add(day);
+    }
+    final rawWords = (data['words'] as Map<String, Object?>?) ?? const {};
+    rawWords.forEach((key, value) {
+      if (value is Map<String, Object?>) {
+        words[key] = WordState.fromJson(value);
+      }
+    });
+  }
+
+  void _clearProgress() {
+    doneLessons.clear();
+    words.clear();
+    studyDays.clear();
+  }
+
+  String _encode() => jsonEncode(<String, Object?>{
+    'v': progressVersion,
+    'appearance': appearance,
+    'activeLevel': activeLevel,
+    'done': doneLessons.toList()..sort(),
+    'days': studyDays.toList()..sort(),
+    'words': {for (final e in words.entries) e.key: e.value.toJson()},
+  });
+
   Future<void> save() async {
-    final data = <String, Object?>{
-      'v': 1,
-      'appearance': appearance,
-      'activeLevel': activeLevel,
-      'done': doneLessons.toList()..sort(),
-      'days': studyDays.toList()..sort(),
-      'words': {
-        for (final e in words.entries) e.key: e.value.toJson(),
-      },
-    };
-    await _storage.write(jsonEncode(data));
+    await _storage.write(_encode());
+  }
+
+  /// The whole progress file as text, for the export button.
+  String exportJson() => _encode();
+
+  /// Replaces everything with a pasted progress file. Throws [FormatException]
+  /// when the text is not one this version understands.
+  Future<void> importJson(String raw) async {
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map<String, Object?>) {
+      throw const FormatException('مش ملف تقدم');
+    }
+    final version = decoded['v'];
+    if (version is! num || version < 1) {
+      throw const FormatException('الملف مش من مسار ألماني');
+    }
+    if (version > progressVersion) {
+      throw const FormatException('الملف من نسخة أحدث من التطبيق');
+    }
+    _clearProgress();
+    _apply(decoded);
+    await save();
+    notifyListeners();
   }
 
   bool isDone(String lessonId) => doneLessons.contains(lessonId);

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design.dart';
@@ -32,6 +33,79 @@ class SettingsPage extends StatelessWidget {
                 Navigator.pop(sheet);
               },
             ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _export(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: store.exportJson()));
+    if (context.mounted) {
+      toast(context, 'اتنسخ تقدمك. الصقه في أي مكان تحبه.');
+    }
+  }
+
+  Future<void> _import(BuildContext context) async {
+    final controller = TextEditingController();
+    await masarSheet<void>(
+      context,
+      (sheet) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionHead(
+            'استيراد تقدم',
+            caption: 'الصق النص اللي نسخته من «صدّر تقدمي»',
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: context.c.warnSoft,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              'الاستيراد بيمسح تقدمك الحالي كله ويحط اللي في النص. مفيش رجوع.',
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.7,
+                color: context.c.warn,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: controller,
+            maxLines: 6,
+            minLines: 4,
+            textDirection: TextDirection.ltr,
+            style: const TextStyle(fontSize: 12),
+            decoration: const InputDecoration(
+              hintText: '{"v":1,"appearance":"system",...}',
+            ),
+          ),
+          const SizedBox(height: 14),
+          FilledButton(
+            onPressed: () async {
+              final text = controller.text.trim();
+              if (text.isEmpty) {
+                toast(sheet, 'الصق النص الأول.');
+                return;
+              }
+              try {
+                await store.importJson(text);
+                if (sheet.mounted) Navigator.pop(sheet);
+                if (context.mounted) toast(context, 'اتسجل تقدمك.');
+              } on FormatException catch (error) {
+                if (sheet.mounted) {
+                  toast(sheet, 'النص مش صالح: ${error.message}');
+                }
+              } catch (_) {
+                if (sheet.mounted) toast(sheet, 'النص مش صالح.');
+              }
+            },
+            child: const Text('استورد'),
+          ),
+          const SizedBox(height: 8),
         ],
       ),
     );
@@ -116,7 +190,33 @@ class SettingsPage extends StatelessWidget {
               _row(context, 'كلمات في المراجعة', '${store.trackedWords}'),
               _row(context, 'كلمات ثابتة', '${store.settledWords}'),
               _row(context, 'سلسلة أيام', '${store.streak}'),
-              const SizedBox(height: 6),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: MasarButton(
+                      'صدّر تقدمي',
+                      icon: Icons.upload_outlined,
+                      kind: ButtonKind.ghost,
+                      small: true,
+                      expand: true,
+                      onPressed: () => _export(context),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: MasarButton(
+                      'استورد',
+                      icon: Icons.download_outlined,
+                      kind: ButtonKind.ghost,
+                      small: true,
+                      expand: true,
+                      onPressed: () => _import(context),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
               MasarButton(
                 'امسح تقدمي',
                 icon: Icons.delete_outline_rounded,
@@ -138,7 +238,7 @@ class SettingsPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               MixedText(
-                'فيديوهات A1 من بلاي ليست Shehata Deutsch — محمد شحاته، شرح عربي من الصفر.',
+                'فيديوهات كل مستوى من بلاي ليست Shehata Deutsch الخاصة بيه — محمد شحاته، شرح عربي من الصفر.',
                 style: TextStyle(fontSize: 12.8, height: 1.8, color: m.inkColor),
               ),
               const SizedBox(height: 10),
@@ -176,7 +276,7 @@ class SettingsPage extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'الإصدار 1.2.1',
+                'الإصدار 1.3.0',
                 style: TextStyle(fontSize: 11.5, color: m.faint),
               ),
             ],

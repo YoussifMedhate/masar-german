@@ -110,6 +110,39 @@ void main() {
     expect(again.dueCount(levelA1.lessons), first.words.length);
   });
 
+  test('export then import restores the same progress', () async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: const [levelA1],
+    );
+    await store.load();
+    await store.completeLesson(first, missed: {'lesen'});
+    final exported = store.exportJson();
+
+    final other = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: const [levelA1],
+    );
+    await other.load();
+    await other.importJson(exported);
+
+    expect(other.isDone(first.id), isTrue);
+    expect(other.trackedWords, store.trackedWords);
+    expect(other.dueCount(levelA1.lessons), store.dueCount(levelA1.lessons));
+  });
+
+  test('import refuses text that is not a progress file', () async {
+    final store = fresh();
+    await store.load();
+    expect(() => store.importJson('hello'), throwsA(isA<FormatException>()));
+    expect(
+      () => store.importJson('{"v":9,"done":[]}'),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   test('a corrupt file does not lock him out', () async {
     final store = fresh(seed: '{not json');
     await store.load();
