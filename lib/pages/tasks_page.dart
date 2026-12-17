@@ -5,14 +5,18 @@ import 'package:material_ui/material_ui.dart';
 import '../design.dart';
 import '../model.dart';
 import '../speech.dart';
+import '../voice.dart';
 
 /// The two short tasks that turn a lesson into something he said and wrote:
-/// a timed speaking task with the model pronunciation, and a small writing task
-/// with a word counter and a checklist.
+/// a timed speaking task where he hears the model, records himself and plays it
+/// back, and a small writing task with a word counter and a checklist.
 class LessonTasksPage extends StatefulWidget {
-  const LessonTasksPage(this.lesson, {super.key});
+  const LessonTasksPage(this.lesson, {this.voice, super.key});
 
   final Lesson lesson;
+
+  /// Only tests pass this, to stand in for the microphone.
+  final VoiceRecorder? voice;
 
   @override
   State<LessonTasksPage> createState() => _LessonTasksPageState();
@@ -22,15 +26,19 @@ class _LessonTasksPageState extends State<LessonTasksPage> {
   static const speakSeconds = 30;
 
   final writing = TextEditingController();
+  late final VoiceRecorder voice = widget.voice ?? VoiceRecorder();
   Timer? timer;
   int left = speakSeconds;
-  bool running = false;
+  bool recording = false;
+  bool hasRecording = false;
+  String? notice;
   bool? saidIt;
 
   @override
   void dispose() {
     timer?.cancel();
     writing.dispose();
+    voice.dispose();
     super.dispose();
   }
 
@@ -41,35 +49,56 @@ class _LessonTasksPageState extends State<LessonTasksPage> {
       )
       .speakable;
 
-  void _start() {
+  Future<void> _startRecording() async {
     timer?.cancel();
+    final started = await voice.start();
+    if (!mounted) return;
+    if (!started) {
+      setState(() {
+        notice = 'مقدرناش نفتح الميكروفون. اتأكد إنك سمحت للتطبيق بالميكروفون.';
+        recording = false;
+      });
+      return;
+    }
     setState(() {
-      running = true;
+      recording = true;
       left = speakSeconds;
       saidIt = null;
+      notice = null;
     });
-    timer = Timer.periodic(const Duration(seconds: 1), (tick) {
+    timer = Timer.periodic(const Duration(seconds: 1), (tick) async {
       if (!mounted) {
         tick.cancel();
         return;
       }
-      setState(() {
-        left -= 1;
-        if (left <= 0) {
-          tick.cancel();
-          running = false;
-          left = 0;
-        }
-      });
+      setState(() => left -= 1);
+      if (left <= 0) {
+        tick.cancel();
+        await _stopRecording();
+      }
     });
   }
 
-  void _stop() {
+  Future<void> _stopRecording() async {
     timer?.cancel();
+    final path = await voice.stop();
+    if (!mounted) return;
     setState(() {
-      running = false;
-      if (left == speakSeconds) left = speakSeconds;
+      recording = false;
+      if (left < 0) left = 0;
+      hasRecording = path != null;
+      if (path == null) {
+        notice = 'التسجيل ما اتسجلش. جرّب تاني، ولو اتكرر قول لنا.';
+      }
     });
+  }
+
+  Future<void> _playback() async {
+    final played = await voice.playLast();
+    if (!mounted) return;
+    if (!played) {
+      setState(() => notice = 'مقدرناش نشغّل التسجيل. جرّب تسجّل تاني.');
+    }
   }
 
   int get wordCount => writing.text
@@ -85,8 +114,8 @@ class _LessonTasksPageState extends State<LessonTasksPage> {
         .length;
     return [
       ('كتبت 3 جمل على الأقل', sentences >= 3),
-      ('الجملة بتبدأ بحرف كبير', text.isNotEmpty && text[0] == text[0].toUpperCase()),
-      ('فيها فعل على الأقل 5 كلمات', wordCount >= 5),
+      ('أول جملة بتبدأ بحرف كبير', text.isNotEmpty && text[0] == text[0].toUpperCase()),
+      ('الجمل فيها 5 كلمات على الأقل', wordCount >= 5),
     ];
   }
 
@@ -100,11 +129,11 @@ class _LessonTasksPageState extends State<LessonTasksPage> {
         children: [
           PageHeader(
             'مهمة الكلام والكتابة',
-            line: 'دقيقتين: قول الجملة بصوت عالي، واكتب 3 جمل.',
+            line: 'دقيقتين: اسمع الجملة، سجّل نفسك، واكتب 3 جمل.',
             eyebrow: widget.lesson.title,
           ),
           const SizedBox(height: 16),
-          const SectionHead('١. الكلام', caption: 'اسمع، قول، وقيّم نفسك'),
+          const SectionHead('١. الكلام', caption: 'اسمع، سجّل، واسمعه على نفسك'),
           const SizedBox(height: 10),
           Panel(
             child: Column(
@@ -141,12 +170,18 @@ class _LessonTasksPageState extends State<LessonTasksPage> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: MasarButton(
-                        running ? 'وقّف' : 'ابدأ الكلام',
-                        icon: running
+                        recording
+                            ? 'وقّف التسجيل'
+                            : hasRecording
+                            ? 'سجّل تاني'
+                            : 'سجّل نفسك',
+                        icon: recording
                             ? Icons.stop_rounded
                             : Icons.mic_none_rounded,
                         expand: true,
-                        onPressed: running ? _stop : _start,
+                        onPressed: recording
+                            ? _stopRecording
+                            : _startRecording,
                       ),
                     ),
                   ],
@@ -156,21 +191,36 @@ class _LessonTasksPageState extends State<LessonTasksPage> {
                   children: [
                     Expanded(child: Bar(1 - left / speakSeconds, height: 6)),
                     const SizedBox(width: 10),
-                    Num(
-                      '$left ث',
+                    MixedText(
+                      recording
+                          ? 'بيسجّل · $left ث'
+                          : hasRecording
+                          ? 'التسجيل جاهز'
+                          : '$left ث',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: m.muted,
+                        color: recording ? m.accent : m.muted,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  'قول الجملة بصوت عالي في الـ30 ثانية. التطبيق مش بيسجّل صوت، بيقيس الوقت وبس.',
-                  style: TextStyle(fontSize: 12, height: 1.7, color: m.faint),
-                ),
+                if (hasRecording) ...[
+                  const SizedBox(height: 10),
+                  MasarButton(
+                    'اسمع تسجيلك',
+                    icon: Icons.play_arrow_rounded,
+                    expand: true,
+                    onPressed: _playback,
+                  ),
+                ],
+                if (notice != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    notice!,
+                    style: TextStyle(fontSize: 12, height: 1.7, color: m.warn),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -199,11 +249,16 @@ class _LessonTasksPageState extends State<LessonTasksPage> {
                   const SizedBox(height: 8),
                   MixedText(
                     saidIt!
-                        ? 'تمام. كررها كمان مرة قبل ما تقفل الدرس.'
-                        : 'اسمع النطق تاني، وبعدين جرّب تاني بمؤقت جديد.',
+                        ? 'تمام. اسمع تسجيلك مرة كمان وقارنه بالنطق الأصلي.'
+                        : 'اسمع النطق تاني، وبعدين سجّل من جديد.',
                     style: TextStyle(fontSize: 12, color: m.muted),
                   ),
                 ],
+                const SizedBox(height: 10),
+                Text(
+                  'التسجيل جديد في النسخة دي. لو الميكروفون أو التسجيل مشتغلش عندك، قول لنا وإحنا نصلحه.',
+                  style: TextStyle(fontSize: 12, height: 1.7, color: m.faint),
+                ),
               ],
             ),
           ),

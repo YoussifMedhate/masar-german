@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The speaking task records his voice so he can hear it back. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <application
         android:label="مسار ألماني"
         android:name="${applicationName}"
