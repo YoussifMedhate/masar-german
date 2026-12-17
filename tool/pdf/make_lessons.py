@@ -134,8 +134,16 @@ td {{
   display: inline-block;
 }}
 td.de {{ text-align: right; font-weight: 700; }}
-td .ipa {{ text-align: right; font-family: 'IpaSans'; color: #6b7a73; font-size: 9pt; }}
-td .ipa .run {{ font-family: 'IpaSans'; }}
+/* The phonetic string is Latin and IPA only: it needs its own left-to-right
+   context, or the cell's Arabic direction draws it backwards. */
+td .ipa {{
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: right;
+  font-family: 'IpaSans';
+  color: #6b7a73;
+  font-size: 9pt;
+}}
 td .meaning {{ font-weight: 700; }}
 td .ex {{ font-size: 9.3pt; color: #3c4a43; }}
 td .de-run {{ text-align: right; }}
@@ -156,12 +164,27 @@ td .ex .ar {{ color: #6b7a73; font-size: 9pt; }}
 .compact h1 {{ font-size: 15.5pt; }}
 .note ul {{ margin: 0; padding-inline-start: 5mm; }}
 .note li {{ font-size: 10pt; margin-bottom: 1mm; }}
-.ex-title {{ font-size: 11.5pt; font-weight: 700; color: #1f6f4f; margin: 4mm 0 2mm; }}
-.ex-item {{ font-size: 9.6pt; margin-bottom: 1.4mm; page-break-inside: avoid; }}
+.ex-title {{
+  font-size: 11.5pt;
+  font-weight: 700;
+  color: #1f6f4f;
+  margin: 4mm 0 2mm;
+  break-after: avoid;
+}}
+.ex-item {{ font-size: 9.6pt; margin-bottom: 1.4mm; break-inside: avoid; }}
+/* Two items move to the next page together, so a page never opens with a
+   single leftover item from the block above it. */
+.ex-pair {{ break-inside: avoid; }}
 .ex-num {{ color: #6b7a73; }}
 .ex-label {{ color: #1f6f4f; font-size: 9pt; }}
 .ex-op {{ font-weight: 700; color: #1f6f4f; font-size: 9.4pt; }}
-.gap {{ unicode-bidi: isolate; }}
+.gap {{
+  unicode-bidi: isolate;
+  direction: ltr;
+  /* Cairo's underscore is a short dash on a wide advance, so a blank set in
+     Cairo reads as five separate marks. DejaVu draws it as one line. */
+  font-family: 'IpaSans';
+}}
 .ex-short {{ color: #8a6a3a; font-size: 9pt; }}
 .block {{
   display: inline-block;
@@ -211,6 +234,12 @@ def isolate(value: object) -> str:
     that showed up in the word table and then again in the rules bullets.
     """
     text = "" if value is None else str(value)
+    # A string with no Arabic in it is one left-to-right run from end to end.
+    # Shredding it into per-word spans leaves the punctuation between the words
+    # (· / + = # and the IPA symbols) in the cell's right-to-left context, which
+    # draws «er kann · konnte · hat gekonnt» in the wrong order.
+    if not any("\u0600" <= ch <= "\u06ff" for ch in text):
+        return f"<span dir='ltr'>{html.escape(text)}</span>"
     out: list[str] = []
     buffer: list[str] = []
     i = 0
@@ -242,6 +271,19 @@ def isolate(value: object) -> str:
     return "".join(out)
 
 
+def ipa_block(value: object) -> str:
+    """A phonetic string, kept whole and drawn left to right.
+
+    isolate() splits a Latin run into spans, which is right for a sentence in
+    an Arabic cell but wrong here: the IPA symbols between the letters (ˈ ː ə ʁ)
+    would fall outside every run and land in the cell's right-to-left context,
+    which drew /ˈfaːʁən/ as /nːʁəfaˈ/. One LTR isolate around the whole string
+    keeps the order the transcription was written in.
+    """
+    text = "" if value is None else str(value)
+    return f"<span dir='ltr'>{html.escape(text)}</span>"
+
+
 def word_rows(lesson: dict) -> str:
     rows = []
     for word in lesson.get("words", []):
@@ -254,7 +296,7 @@ def word_rows(lesson: dict) -> str:
         if word.get("example"):
             ar = f"<div class='ar'>{isolate(word.get('exampleAr'))}</div>" if word.get("exampleAr") else ""
             example = f"<div class='de-run'>{isolate(word.get('example'))}</div>{ar}"
-        ipa = f"<div class='ipa'>{isolate(word.get('ipa'))}</div>" if word.get("ipa") else ""
+        ipa = f"<div class='ipa'>{ipa_block(word.get('ipa'))}</div>" if word.get("ipa") else ""
         rows.append(
             "<tr>"
             f"<td class='de'>{isolate(word.get('de'))}{plural}{ipa}</td>"
@@ -317,9 +359,23 @@ def exercises_html(level_name: str, index: int, lesson: dict | None = None) -> s
         real = [item for item in items if item.kind != "نقص"]
         if not real and not items:
             return ""
-        rows = "".join(
+        cells = [
             f"<div class='ex-item'><span class='ex-num'>{start + n}.</span> {render(item)}</div>"
             for n, item in enumerate(real)
+        ]
+        # Group the items in twos (a leading three when the count is odd), so
+        # a page break can never leave one item alone at the top of a page.
+        groups: list[list[str]] = []
+        pos = 0
+        if len(cells) % 2 and len(cells) > 1:
+            groups.append(cells[:3])
+            pos = 3
+        while pos < len(cells):
+            groups.append(cells[pos : pos + 2])
+            pos += 2
+        rows = "".join(
+            f"<div class='ex-pair'>{''.join(g)}</div>" if len(g) > 1 else g[0]
+            for g in groups
         )
         short = "".join(
             f"<div class='ex-item ex-short'>{render(item)}</div>"
