@@ -38,7 +38,7 @@ class RecallPage extends StatelessWidget {
       targets: targets,
       pool: [
         ...lesson.words,
-        for (final other in store.lessons) ...other.words,
+        for (final other in store.reviewLessons) ...other.words,
       ],
       max: maxQuestions,
       random: random,

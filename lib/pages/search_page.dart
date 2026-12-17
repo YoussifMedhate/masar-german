@@ -29,7 +29,7 @@ class _SearchPageState extends State<SearchPage> {
   List<({Lesson lesson, Word word})> get wordHits {
     if (text.isEmpty) return const [];
     final hits = <({Lesson lesson, Word word})>[];
-    for (final lesson in widget.store.lessons) {
+    for (final lesson in widget.store.reviewLessons) {
       for (final word in lesson.words) {
         final haystack = [
           word.de,
@@ -50,7 +50,7 @@ class _SearchPageState extends State<SearchPage> {
   List<({Lesson lesson, Note note})> get noteHits {
     if (text.isEmpty) return const [];
     final hits = <({Lesson lesson, Note note})>[];
-    for (final lesson in widget.store.lessons) {
+    for (final lesson in widget.store.reviewLessons) {
       for (final note in lesson.notes) {
         final haystack = [note.title, ...note.lines].join(' ').toLowerCase();
         if (haystack.contains(text)) {

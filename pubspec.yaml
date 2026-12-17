@@ -38,6 +38,7 @@ flutter:
     - assets/content/a1.json
     - assets/content/a2.json
     - assets/content/b1.json
+    - assets/content/extra_words.json
 
 dependency_overrides:
   # Newer releases of these plugins pull in `jni`, which makes the Android

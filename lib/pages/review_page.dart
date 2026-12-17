@@ -17,9 +17,9 @@ class ReviewPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = context.c;
-    final due = store.dueQueue(store.lessons);
+    final due = store.dueQueue(store.reviewLessons);
     final tracked = store.trackedWords;
-    final next = store.nextDue(store.lessons);
+    final next = store.nextDue(store.reviewLessons);
     return PageList(
       children: [
         const SizedBox(height: 4),
@@ -230,7 +230,7 @@ class ReviewSessionPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final questions = buildQuestions(
       targets: [for (final entry in due) Target(entry.lesson, entry.word)],
-      pool: [for (final lesson in store.lessons) ...lesson.words],
+      pool: [for (final lesson in store.reviewLessons) ...lesson.words],
       max: due.length,
       random: random ?? Random(),
     );

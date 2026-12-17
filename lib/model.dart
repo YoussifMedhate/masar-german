@@ -64,6 +64,7 @@ class Word {
     this.verb,
     this.preposition,
     this.caseName,
+    this.forms,
     this.redemittel = const [],
   });
 
@@ -79,6 +80,7 @@ class Word {
       verb: verb is Map<String, Object?> ? WordVerb.fromJson(verb) : null,
       preposition: json['preposition'] as String?,
       caseName: json['case'] as String?,
+      forms: json['forms'] as String?,
       redemittel: [
         for (final phrase in (json['redemittel'] as List<Object?>? ?? const []))
           if (phrase is String && phrase.isNotEmpty) phrase,
@@ -102,6 +104,9 @@ class Word {
   final String? preposition;
   final String? caseName;
 
+  /// A ready-made verb paradigm string from the extra vocabulary packs.
+  final String? forms;
+
   /// Up to two ready-made phrases that use the word.
   final List<String> redemittel;
 
@@ -109,6 +114,8 @@ class Word {
   List<String> get details => [
     if (plural != null && plural!.isNotEmpty) 'الجمع: $plural',
     if (verb != null && !verb!.isEmpty) 'التصريف: ${verb!.summary}',
+    if ((verb == null || verb!.isEmpty) && forms != null && forms!.isNotEmpty)
+      'التصريف: $forms',
     if (preposition != null && preposition!.isNotEmpty)
       caseName == null || caseName!.isEmpty
           ? 'بييجي مع: $preposition'
@@ -206,7 +213,7 @@ class Unit {
 }
 
 class Level {
-  const Level({
+  Level({
     required this.code,
     required this.title,
     required this.line,
@@ -264,6 +271,10 @@ class Level {
 
   List<Lesson> lessonsOf(Unit unit) =>
       [for (final lesson in lessons) if (unit.holds(lesson)) lesson];
+
+  /// Themed vocabulary packs: words that are not tied to one lesson. They count
+  /// for review and practice, never for lesson progress.
+  final List<Lesson> packs = <Lesson>[];
 
   List<Word> get allWords => [for (final l in lessons) ...l.words];
 

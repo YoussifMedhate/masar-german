@@ -107,6 +107,12 @@ class Store extends ChangeNotifier {
   /// Every lesson across every level, in level order.
   List<Lesson> get lessons => [for (final level in levels) ...level.lessons];
 
+  /// Themed vocabulary packs: reviewable, never counted as lessons.
+  List<Lesson> get packLessons => [for (final level in levels) ...level.packs];
+
+  /// Everything that carries reviewable words: lessons and packs.
+  List<Lesson> get reviewLessons => [...lessons, ...packLessons];
+
   Level? levelByCode(String code) {
     for (final level in levels) {
       if (level.code == code) return level;
@@ -525,7 +531,7 @@ class Store extends ChangeNotifier {
   List<DueWord> weakWords({int limit = 100}) {
     final found = <DueWord>[];
     final seen = <String>{};
-    for (final lesson in lessons) {
+    for (final lesson in reviewLessons) {
       for (final word in lesson.words) {
         final key = wordKey(word);
         if (!seen.add(key)) continue;

@@ -30,7 +30,7 @@ class _DailyPlanPageState extends State<DailyPlanPage> {
     return store.nextLesson(level.lessons) ?? level.lessons.firstOrNull;
   }
 
-  int get due => store.dueCount(store.lessons);
+  int get due => store.dueCount(store.reviewLessons);
 
   List<({String title, String line, IconData icon, Widget Function() open})>
   get plan {

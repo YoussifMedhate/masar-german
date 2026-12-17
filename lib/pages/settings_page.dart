@@ -210,7 +210,10 @@ class SettingsPage extends StatelessWidget {
                 context,
                 'كلمات في المراجعة',
                 store.trackedWords,
-                store.lessons.fold<int>(0, (sum, l) => sum + l.words.length),
+                store.reviewLessons.fold<int>(
+                  0,
+                  (sum, l) => sum + l.words.length,
+                ),
               ),
               _skill(
                 context,

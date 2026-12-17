@@ -6,6 +6,7 @@ import '../store.dart';
 import 'lesson_page.dart';
 import 'level_check_page.dart';
 import 'placement_page.dart';
+import 'themes_page.dart';
 
 class LevelPage extends StatelessWidget {
   const LevelPage(this.store, this.level, {super.key});
@@ -141,6 +142,23 @@ class LevelPage extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ThemesPage(store, level: level),
+                    ),
+                  ),
+                  icon: const Icon(Icons.topic_outlined, size: 18),
+                  label: Text(
+                    level.packs.isEmpty
+                        ? 'مواضيع الكلمات'
+                        : 'مواضيع الكلمات (${level.packs.fold<int>(0, (sum, p) => sum + p.words.length)} كلمة)',
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(44),
                   ),
                 ),
                 const SizedBox(height: 18),

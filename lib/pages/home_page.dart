@@ -198,8 +198,8 @@ class _ReviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = context.c;
-    final due = store.dueCount(store.lessons);
-    final next = store.nextDue(store.lessons);
+    final due = store.dueCount(store.reviewLessons);
+    final next = store.nextDue(store.reviewLessons);
     final tracked = store.trackedWords;
     final String title;
     final String line;

@@ -127,7 +127,7 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    final due = store.dueCount(store.lessons);
+    final due = store.dueCount(store.reviewLessons);
     return Scaffold(
       body: SafeArea(
         bottom: false,
