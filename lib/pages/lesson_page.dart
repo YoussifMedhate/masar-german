@@ -5,6 +5,7 @@ import '../design.dart';
 import '../model.dart';
 import '../speech.dart';
 import '../store.dart';
+import 'practice_page.dart';
 import 'recall_page.dart';
 
 void openLesson(BuildContext context, Store store, Lesson lesson) {
@@ -89,6 +90,19 @@ class LessonPage extends StatelessWidget {
             const SizedBox(height: 6),
           ],
           const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<bool>(
+                builder: (_) => PracticePage(store, lesson),
+              ),
+            ),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text('تمرين إنتاج — اكتب وسمّع'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(44),
+            ),
+          ),
+          const SizedBox(height: 10),
           MasarButton(
             !done
                 ? 'خلصت الدرس — اختبرني'
