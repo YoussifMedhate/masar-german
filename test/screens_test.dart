@@ -9,6 +9,7 @@ import 'package:masar_german/design.dart';
 import 'package:masar_german/main.dart';
 import 'package:masar_german/pages/level_page.dart';
 import 'package:masar_german/pages/level_check_page.dart';
+import 'package:masar_german/pages/daily_plan_page.dart';
 import 'package:masar_german/pages/levels_page.dart';
 import 'package:masar_german/pages/practice_page.dart';
 import 'package:masar_german/pages/recall_page.dart';
@@ -218,6 +219,15 @@ void main() {
   testWidgets('lesson tasks', (tester) async {
     await start(tester, LessonTasksPage(levelA1.lessons[2]));
     await shoot(tester, '18_tasks');
+  });
+
+  testWidgets('daily plan', (tester) async {
+    final store = await seeded();
+    await start(tester, DailyPlanPage(store));
+    await shoot(tester, '19_daily_plan');
+    await tester.tap(find.text('60 دقيقة'));
+    await tester.pumpAndSettle();
+    await shoot(tester, '20_daily_plan_60');
   });
 
   testWidgets('settings', (tester) async {

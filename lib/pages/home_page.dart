@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../design.dart';
 import '../model.dart';
 import '../store.dart';
+import 'daily_plan_page.dart';
 import 'lesson_page.dart';
 
 class HomePage extends StatelessWidget {
@@ -42,6 +43,17 @@ class HomePage extends StatelessWidget {
           onStart: next == null || level == null
               ? null
               : () => openLesson(context, store, next),
+        ),
+        const SizedBox(height: 12),
+        MasarButton(
+          'خطة النهاردة',
+          icon: Icons.event_available_outlined,
+          expand: true,
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => DailyPlanPage(store),
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         _ReviewCard(store: store),
