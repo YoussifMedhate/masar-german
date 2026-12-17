@@ -146,40 +146,40 @@ class ReviewPage extends StatelessWidget {
         ],
         const SizedBox(height: 16),
         const SectionHead(
-          'جدول المراجعة',
-          caption: 'كل مرة بتعدي، الميعاد بيبعد',
+          'إزاي ميعاد كل كلمة بيتحدد',
+          caption: 'مفيش جدول واحد للكل — كل كلمة ليها ميعادها',
         ),
         const SizedBox(height: 10),
         Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final step in const [
-                ('بعد يوم', 'أول مراجعة'),
-                ('بعد 3 أيام', 'المراجعة التانية'),
-                ('بعد أسبوع', 'المراجعة التالتة'),
-                ('بعد 16 يوم', 'الرابعة'),
-                ('بعد 35 يوم', 'بتثبت'),
+              for (final line in const [
+                'كل كلمة بتاخد ميعادها لوحدها على حسب إجاباتك عليها.',
+                'كلمة بتجاوب عليها صح كل مرة بتبعد: بكرة، بعدين كام يوم، بعدين أسابيع.',
+                'كلمة صعبة عليك بتفضل قريبة، لحد ما تثبت.',
+                'لو غلطت في كلمة، بترجعلك في نفس الجلسة بعد 10 دقايق.',
               ])
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Pill(step.$1, dense: true),
-                      const SizedBox(width: 10),
+                      Icon(Icons.circle, size: 6, color: m.faint),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          step.$2,
-                          style: TextStyle(fontSize: 12.5, color: m.muted),
+                          line,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.7,
+                            color: m.muted,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-              Text(
-                'لو غلطت في كلمة، بترجع لأول الجدول وتيجي تاني بعد 6 ساعات.',
-                style: TextStyle(fontSize: 12, height: 1.7, color: m.faint),
-              ),
             ],
           ),
         ),

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'fsrs.dart';
 import 'model.dart';
 
 /// Where the learner's progress is kept. Tests swap in [MemoryStorage].
@@ -62,19 +63,27 @@ class WordState {
   int right;
   int wrong;
 
+  /// The FSRS memory state. Null on a card saved before FSRS, until the
+  /// migration fills it in from the old stage and due date.
+  FsrsCard? card;
+
   Map<String, Object?> toJson() => {
     'stage': stage,
     'due': due.toIso8601String(),
     'right': right,
     'wrong': wrong,
+    if (card != null) 'fsrs': card!.toJson(),
   };
 
-  static WordState fromJson(Map<String, Object?> json) => WordState(
-    stage: (json['stage'] as num?)?.toInt() ?? 0,
-    due: DateTime.tryParse('${json['due']}') ?? DateTime(2000),
-    right: (json['right'] as num?)?.toInt() ?? 0,
-    wrong: (json['wrong'] as num?)?.toInt() ?? 0,
-  );
+  static WordState fromJson(Map<String, Object?> json) {
+    final raw = json['fsrs'];
+    return WordState(
+      stage: (json['stage'] as num?)?.toInt() ?? 0,
+      due: DateTime.tryParse('${json['due']}') ?? DateTime(2000),
+      right: (json['right'] as num?)?.toInt() ?? 0,
+      wrong: (json['wrong'] as num?)?.toInt() ?? 0,
+    )..card = raw is Map<String, Object?> ? FsrsCard.fromJson(raw) : null;
+  }
 }
 
 class DueWord {
@@ -87,6 +96,39 @@ class DueWord {
 
 /// Everything the app remembers: which lessons are finished, where each word
 /// sits in the spaced schedule, and which days he studied.
+/// One wrong answer, kept so mistakes can be grouped into patterns later.
+class Mistake {
+  const Mistake({
+    required this.wordKey,
+    required this.german,
+    required this.kind,
+    required this.pattern,
+    required this.at,
+  });
+
+  factory Mistake.fromJson(Map<String, Object?> json) => Mistake(
+    wordKey: '${json['word']}',
+    german: '${json['de']}',
+    kind: '${json['kind']}',
+    pattern: json['pattern'] as String?,
+    at: DateTime.tryParse('${json['at']}') ?? DateTime(2000),
+  );
+
+  final String wordKey;
+  final String german;
+  final String kind;
+  final String? pattern;
+  final DateTime at;
+
+  Map<String, Object?> toJson() => {
+    'word': wordKey,
+    'de': german,
+    'kind': kind,
+    'pattern': pattern,
+    'at': at.toIso8601String(),
+  };
+}
+
 /// A saved unit checkpoint: how many he got right in each of the four skills,
 /// and when. Kept per unit so the level page can show the last score.
 class CheckpointResult {
@@ -182,6 +224,9 @@ class Store extends ChangeNotifier {
   /// The level-review lesson closes a level; it still counts as a lesson in
   /// progress, it is only exempt from the duplicate rules when importing.
 
+  /// How soon a word he just missed comes back.
+  static const relearnGap = Duration(minutes: 10);
+
   /// Days between reviews, by stage. Stage 1 is the day after the lesson.
   static const intervals = [1, 3, 7, 16, 35];
 
@@ -194,6 +239,10 @@ class Store extends ChangeNotifier {
 
   /// The last checkpoint result per unit, keyed `levelCode|u<first number>`.
   final Map<String, CheckpointResult> checkpoints = {};
+
+  /// The scheduler every card goes through, and the log of wrong answers.
+  final Fsrs fsrs = const Fsrs();
+  final List<Mistake> mistakes = [];
   final Map<String, WordState> words = {};
   final Set<String> studyDays = {};
 
@@ -231,7 +280,7 @@ class Store extends ChangeNotifier {
 
   /// The one file format this app reads and writes. Bump it only with a
   /// migration; the importer refuses anything newer.
-  static const progressVersion = 5;
+  static const progressVersion = 6;
 
   Future<void> load() async {
     final raw = await _storage.read();
@@ -262,6 +311,9 @@ class Store extends ChangeNotifier {
     }
     for (final key in (data['sessions'] as List<Object?>? ?? const [])) {
       if (key is String) doneSessions.add(key);
+    }
+    for (final entry in (data['mistakes'] as List<Object?>? ?? const [])) {
+      if (entry is Map<String, Object?>) mistakes.add(Mistake.fromJson(entry));
     }
     for (final entry
         in (data['checkpoints'] as Map<String, Object?>? ?? const {}).entries) {
@@ -332,6 +384,7 @@ class Store extends ChangeNotifier {
     watchedVideos.clear();
     doneSessions.clear();
     checkpoints.clear();
+    mistakes.clear();
     words.clear();
     studyDays.clear();
     notes.clear();
@@ -349,6 +402,7 @@ class Store extends ChangeNotifier {
     'checkpoints': {
       for (final entry in checkpoints.entries) entry.key: entry.value.toJson(),
     },
+    'mistakes': [for (final mistake in mistakes) mistake.toJson()],
     'days': studyDays.toList()..sort(),
     'words': {for (final e in words.entries) e.key: e.value.toJson()},
     'notes': notes,
@@ -599,23 +653,91 @@ class Store extends ChangeNotifier {
 
   /// One review answer. Right moves the word to the next gap; wrong sends it
   /// back to the start and it returns later the same day.
-  Future<void> review(Word word, {required bool correct}) async {
+  Future<void> review(
+    Word word, {
+    required bool correct,
+    String kind = 'recall',
+  }) async {
     final key = wordKey(word);
     final state = words[key] ?? WordState(stage: 0, due: now);
     final current = now;
     if (correct) {
       state.right += 1;
+      // The stage stays as a plain progress label for the screens that speak in
+      // stages; the date comes from FSRS, not from a fixed ladder.
       state.stage = (state.stage + 1).clamp(1, intervals.length);
-      state.due = current.add(Duration(days: intervals[state.stage - 1]));
     } else {
       state.wrong += 1;
       state.stage = 0;
-      state.due = current.add(const Duration(hours: 6));
     }
+    var card = fsrs.answer(
+      state.card ?? migratedCard(state, word),
+      Grade.of(correct: correct),
+      now: current,
+    );
+    // A wrong answer goes back into a short learning step, so the word comes
+    // back in the same sitting rather than tomorrow. FSRS still updates the
+    // memory state; only the next date is pulled in.
+    if (!correct) {
+      card = card.copyWith(due: current.add(relearnGap));
+    }
+    state.card = card;
+    state.due = card.due;
     words[key] = state;
     studyDays.add(dayKey(current));
+    if (!correct) logMistake(word, kind: kind);
     await save();
     notifyListeners();
+  }
+
+  /// A card saved before FSRS: its stability comes from the interval it was
+  /// already on, so its due date and its place in the queue do not move.
+  FsrsCard migratedCard(WordState state, Word word) {
+    final gap = state.due.difference(now).inDays;
+    final scheduled = gap > 0 ? gap : 1;
+    final answers = state.right + state.wrong;
+    final accuracy = answers == 0 ? 0.9 : state.right / answers;
+    final difficulty =
+        (Fsrs.minimumDifficulty +
+                (1 - accuracy) *
+                    (Fsrs.maximumDifficulty - Fsrs.minimumDifficulty))
+            .clamp(Fsrs.minimumDifficulty, Fsrs.maximumDifficulty);
+    return FsrsCard(
+      stability: scheduled.toDouble(),
+      difficulty: difficulty.toDouble(),
+      due: state.due,
+      reviews: answers == 0 ? 0 : answers,
+      lapses: state.wrong,
+      lastReview: now.subtract(Duration(days: scheduled)),
+    );
+  }
+
+  /// One line per wrong answer: which word, what was asked, and the pattern it
+  /// belongs to. Error-pattern analysis reads this instead of guessing later.
+  void logMistake(Word word, {required String kind}) {
+    mistakes.add(
+      Mistake(
+        wordKey: wordKey(word),
+        german: word.de,
+        kind: kind,
+        pattern: patternOf(word),
+        at: now,
+      ),
+    );
+    while (mistakes.length > 600) {
+      mistakes.removeAt(0);
+    }
+  }
+
+  /// The grammar pattern a word belongs to, from what the content says about
+  /// it. Null when the word carries no such fact.
+  static String? patternOf(Word word) {
+    if ((word.preposition ?? '').isNotEmpty) return 'preposition-case';
+    if ((word.plural ?? '').isNotEmpty) return 'plural';
+    if (word.verb != null && !word.verb!.isEmpty) return 'verb-forms';
+    if ((word.forms ?? '').isNotEmpty) return 'verb-forms';
+    if ((word.wordType ?? '') == 'adjective') return 'adjective-ending';
+    return null;
   }
 
   Future<void> setActiveLevel(String code) async {

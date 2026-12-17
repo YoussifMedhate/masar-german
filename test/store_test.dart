@@ -55,11 +55,19 @@ void main() {
     clock = DateTime(2026, 12, 18, 20);
     await store.review(word, correct: true);
     expect(state.stage, 2);
-    expect(state.due, DateTime(2026, 12, 21, 20));
+    // FSRS decides the date now: it is ahead of today, and the memory state
+    // moved with it.
+    expect(state.due.isAfter(DateTime(2026, 12, 18, 20)), isTrue);
+    final firstGap = state.due.difference(DateTime(2026, 12, 18, 20)).inDays;
+    expect(state.card, isNotNull);
+    expect(state.card!.reviews, greaterThan(0));
 
+    clock = state.due;
     await store.review(word, correct: true);
     expect(state.stage, 3);
-    expect(state.due, DateTime(2026, 12, 25, 20));
+    final secondGap = state.due.difference(clock).inDays;
+    // A word he keeps getting right stretches out, which is the whole point.
+    expect(secondGap, greaterThanOrEqualTo(firstGap));
   });
 
   test('a wrong answer sends the word back to the start', () async {
@@ -75,7 +83,9 @@ void main() {
 
     expect(state.stage, 0);
     expect(state.wrong, 1);
-    expect(state.due, DateTime(2026, 12, 20, 26));
+    // It comes back in the same sitting, not tomorrow.
+    expect(state.due, DateTime(2026, 12, 20, 20).add(Store.relearnGap));
+    expect(state.card!.lapses, 1);
   });
 
   test('the streak counts days in a row', () async {
