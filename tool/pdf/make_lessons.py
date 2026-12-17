@@ -273,6 +273,41 @@ def isolate(value: object) -> str:
     return "".join(out)
 
 
+def isolate_latin(value: object) -> str:
+    """Escape a prompt and isolate each German passage inside it as one run.
+
+    A prompt can mix the two languages: «اعمل سؤال (Wo?): Ich warte am
+    Eingang.», an option list «(sich duschen / aufstehen / der Termin)», or two
+    German sentences joined by a dash. isolate() splits such a line into one
+    span per word, and inside an Arabic line those spans are then laid out
+    right to left, which reverses an option list. Here every run of
+    non-Arabic text that contains a Latin letter is one left-to-right isolate,
+    punctuation, slashes and dashes included, so it keeps its written order.
+    """
+    text = "" if value is None else str(value)
+    out: list[str] = []
+    buf: list[str] = []
+
+    def flush() -> None:
+        if not buf:
+            return
+        run = "".join(buf)
+        buf.clear()
+        if any(ch in LATIN for ch in run):
+            out.append(f"<span class='run'>{html.escape(run)}</span>")
+        else:
+            out.append(html.escape(run))
+
+    for ch in text:
+        if "\u0600" <= ch <= "\u06ff":
+            flush()
+            out.append(html.escape(ch))
+        else:
+            buf.append(ch)
+    flush()
+    return "".join(out)
+
+
 def ipa_block(value: object) -> str:
     """A phonetic string, kept whole and drawn left to right.
 
@@ -362,9 +397,16 @@ def exercises_html(level_name: str, index: int, lesson: dict | None = None) -> s
             if label_text.strip() in (wording, wording.rstrip(":")):
                 label_text = ""
         label = f"<span class='ex-label'>{label_text}</span>" if label_text else ""
+        # An Arabic-prompt item can still carry German inside it («اعمل سؤال
+        # (Wo?): Ich warte am Eingang.»). Without an isolate around that run
+        # the bidi algorithm moves its punctuation to the far end, so (Wo?)
+        # printed as (?Wo). Same rule as the content: every Latin run isolated.
+        leading_gap = prompt.startswith("_____")
+        if not item.ltr:
+            prompt = isolate_latin(prompt)
         # A gap at the start of a line is a neutral run: without an RTL mark
         # the bidi algorithm pushes it to the far end of the line.
-        if prompt.startswith("_____"):
+        if leading_gap:
             prompt = "\u200f" + prompt
         prompt = prompt.replace("_____", "<span class='gap'>_____</span>")
         body = f"<span class='block'>{prompt}</span>" if item.ltr else prompt
