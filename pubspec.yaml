@@ -1,0 +1,45 @@
+name: masar_german
+description: "مسار ألماني — تعلم الألمانية من الصفر بالعربي."
+publish_to: none
+version: 1.2.1+6
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  material_ui: ^1.14.0
+  path_provider: ^2.1.5
+  url_launcher: ^6.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Cairo-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Cairo-Heavy.ttf
+          weight: 800
+  assets:
+    - assets/fonts/OFL-Cairo.txt
+    - assets/content/a1.json
+    - assets/content/a2.json
+    - assets/content/b1.json
+
+dependency_overrides:
+  # Newer releases of these plugins pull in `jni`, which makes the Android
+  # build require the NDK (a 4 GB install). These versions do the same job over
+  # the platform channel.
+  url_launcher_android: 6.3.9
+  path_provider_android: 2.2.10

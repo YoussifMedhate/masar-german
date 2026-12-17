@@ -1,0 +1,360 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'model.dart';
+
+/// Where the learner's progress is kept. Tests swap in [MemoryStorage].
+abstract class Storage {
+  Future<String?> read();
+  Future<void> write(String data);
+}
+
+class MemoryStorage implements Storage {
+  MemoryStorage([this.value]);
+
+  String? value;
+
+  @override
+  Future<String?> read() async => value;
+
+  @override
+  Future<void> write(String data) async => value = data;
+}
+
+class FileStorage implements Storage {
+  FileStorage([this.fileName = 'progress.json']);
+
+  final String fileName;
+  File? _file;
+
+  Future<File> _resolve() async {
+    final cached = _file;
+    if (cached != null) return cached;
+    final dir = await getApplicationSupportDirectory();
+    return _file = File('${dir.path}/$fileName');
+  }
+
+  @override
+  Future<String?> read() async {
+    final file = await _resolve();
+    if (!await file.exists()) return null;
+    return file.readAsString();
+  }
+
+  @override
+  Future<void> write(String data) async {
+    final file = await _resolve();
+    await file.parent.create(recursive: true);
+    await file.writeAsString(data, flush: true);
+  }
+}
+
+/// One word's place in the review schedule.
+class WordState {
+  WordState({this.stage = 0, DateTime? due, this.right = 0, this.wrong = 0})
+    : due = due ?? DateTime(2000);
+
+  int stage;
+  DateTime due;
+  int right;
+  int wrong;
+
+  Map<String, Object?> toJson() => {
+    'stage': stage,
+    'due': due.toIso8601String(),
+    'right': right,
+    'wrong': wrong,
+  };
+
+  static WordState fromJson(Map<String, Object?> json) => WordState(
+    stage: (json['stage'] as num?)?.toInt() ?? 0,
+    due: DateTime.tryParse('${json['due']}') ?? DateTime(2000),
+    right: (json['right'] as num?)?.toInt() ?? 0,
+    wrong: (json['wrong'] as num?)?.toInt() ?? 0,
+  );
+}
+
+class DueWord {
+  const DueWord(this.lesson, this.word, this.state);
+
+  final Lesson lesson;
+  final Word word;
+  final WordState state;
+}
+
+/// Everything the app remembers: which lessons are finished, where each word
+/// sits in the spaced schedule, and which days he studied.
+class Store extends ChangeNotifier {
+  Store(
+    this._storage, {
+    DateTime Function()? clock,
+    this.levels = const [],
+    this.activeLevel = 'A1',
+  }) : _clock = clock ?? DateTime.now;
+
+  final Storage _storage;
+  final DateTime Function() _clock;
+
+  /// Every level the app ships, in order.
+  final List<Level> levels;
+
+  /// Which level the home page and the review tab work on.
+  String activeLevel;
+
+  /// Every lesson across every level, in level order.
+  List<Lesson> get lessons => [for (final level in levels) ...level.lessons];
+
+  Level? levelByCode(String code) {
+    for (final level in levels) {
+      if (level.code == code) return level;
+    }
+    return null;
+  }
+
+  Level? get activeLevelData => levelByCode(activeLevel) ?? levels.firstOrNull;
+
+  /// The lesson that closes a level: it replays videos and words from earlier
+  /// lessons, so it must not count as new content in progress maths.
+  bool isReviewLesson(Lesson lesson) {
+    final level = levelByCode(lesson.id.split('-').first.toUpperCase());
+    if (level == null || level.lessons.isEmpty) return false;
+    if (level.lessons.last.id != lesson.id) return false;
+    final earlier = <String>{
+      for (final other in level.lessons)
+        if (other.id != lesson.id)
+          for (final video in other.videos) video.id,
+    };
+    return lesson.videos.isNotEmpty &&
+        lesson.videos.every((video) => earlier.contains(video.id));
+  }
+
+  /// The level-review lesson closes a level; it still counts as a lesson in
+  /// progress, it is only exempt from the duplicate rules when importing.
+
+  /// Days between reviews, by stage. Stage 1 is the day after the lesson.
+  static const intervals = [1, 3, 7, 16, 35];
+
+  final Set<String> doneLessons = {};
+  final Map<String, WordState> words = {};
+  final Set<String> studyDays = {};
+  String appearance = 'system';
+  bool loaded = false;
+
+  DateTime get now => _clock();
+
+  static String keyOf(Lesson lesson, Word word) => '${lesson.id}|${word.de}';
+
+  Lesson? lessonOf(String id) {
+    for (final l in lessons) {
+      if (l.id == id) return l;
+    }
+    return null;
+  }
+
+  List<Word> wordsOf(Lesson lesson) => lesson.words;
+
+  Future<void> load() async {
+    final raw = await _storage.read();
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final data = jsonDecode(raw) as Map<String, Object?>;
+        appearance = (data['appearance'] as String?) ?? 'system';
+        final stored = data['activeLevel'] as String?;
+        if (stored != null && levelByCode(stored) != null) activeLevel = stored;
+        for (final id in (data['done'] as List<Object?>? ?? const [])) {
+          if (id is String) doneLessons.add(id);
+        }
+        for (final day in (data['days'] as List<Object?>? ?? const [])) {
+          if (day is String) studyDays.add(day);
+        }
+        final rawWords = (data['words'] as Map<String, Object?>?) ?? const {};
+        rawWords.forEach((key, value) {
+          if (value is Map<String, Object?>) {
+            words[key] = WordState.fromJson(value);
+          }
+        });
+      } catch (_) {
+        // A corrupt file should never keep him out of the app.
+        doneLessons.clear();
+        words.clear();
+        studyDays.clear();
+      }
+    }
+    loaded = true;
+    notifyListeners();
+  }
+
+  Future<void> save() async {
+    final data = <String, Object?>{
+      'v': 1,
+      'appearance': appearance,
+      'activeLevel': activeLevel,
+      'done': doneLessons.toList()..sort(),
+      'days': studyDays.toList()..sort(),
+      'words': {
+        for (final e in words.entries) e.key: e.value.toJson(),
+      },
+    };
+    await _storage.write(jsonEncode(data));
+  }
+
+  bool isDone(String lessonId) => doneLessons.contains(lessonId);
+
+  int doneCount(List<Lesson> of) => of.where((l) => isDone(l.id)).length;
+
+  double progress(List<Lesson> of) =>
+      of.isEmpty ? 0 : doneCount(of) / of.length;
+
+  Lesson? nextLesson(List<Lesson> of) {
+    for (final lesson in of) {
+      if (!isDone(lesson.id)) return lesson;
+    }
+    return null;
+  }
+
+  List<DueWord> dueQueue(List<Lesson> of, {int limit = 12}) {
+    final queue = <DueWord>[];
+    final current = now;
+    for (final lesson in of) {
+      for (final word in lesson.words) {
+        final state = words[keyOf(lesson, word)];
+        if (state == null) continue;
+        if (!state.due.isAfter(current)) queue.add(DueWord(lesson, word, state));
+      }
+    }
+    queue.sort((a, b) => a.state.due.compareTo(b.state.due));
+    return queue.length > limit ? queue.sublist(0, limit) : queue;
+  }
+
+  int dueCount(List<Lesson> of) {
+    final current = now;
+    var count = 0;
+    for (final lesson in of) {
+      for (final word in lesson.words) {
+        final state = words[keyOf(lesson, word)];
+        if (state != null && !state.due.isAfter(current)) count++;
+      }
+    }
+    return count;
+  }
+
+  DateTime? nextDue(List<Lesson> of) {
+    DateTime? next;
+    for (final lesson in of) {
+      for (final word in lesson.words) {
+        final state = words[keyOf(lesson, word)];
+        if (state == null || !state.due.isAfter(now)) continue;
+        if (next == null || state.due.isBefore(next)) next = state.due;
+      }
+    }
+    return next;
+  }
+
+  /// Seeds the schedule from the recall check at the end of a lesson: words he
+  /// got right come back after a day, the ones he missed come back today.
+  Future<void> completeLesson(Lesson lesson, {Set<String> missed = const {}}) async {
+    doneLessons.add(lesson.id);
+    final current = now;
+    for (final word in lesson.words) {
+      final key = keyOf(lesson, word);
+      final existing = words[key];
+      final missedThisOne = missed.contains(word.de);
+      if (existing == null) {
+        words[key] = WordState(
+          stage: missedThisOne ? 0 : 1,
+          due: missedThisOne
+              ? current
+              : current.add(Duration(days: intervals[0])),
+          right: missedThisOne ? 0 : 1,
+          wrong: missedThisOne ? 1 : 0,
+        );
+        continue;
+      }
+      if (missedThisOne) {
+        existing.stage = 0;
+        existing.due = current;
+        existing.wrong += 1;
+      } else {
+        existing.right += 1;
+        if (existing.stage < 1) {
+          existing.stage = 1;
+          existing.due = current.add(Duration(days: intervals[0]));
+        }
+      }
+    }
+    studyDays.add(dayKey(current));
+    await save();
+    notifyListeners();
+  }
+
+  /// One review answer. Right moves the word to the next gap; wrong sends it
+  /// back to the start and it returns later the same day.
+  Future<void> review(Lesson lesson, Word word, {required bool correct}) async {
+    final key = keyOf(lesson, word);
+    final state = words[key] ?? WordState(stage: 0, due: now);
+    final current = now;
+    if (correct) {
+      state.right += 1;
+      state.stage = (state.stage + 1).clamp(1, intervals.length);
+      state.due = current.add(Duration(days: intervals[state.stage - 1]));
+    } else {
+      state.wrong += 1;
+      state.stage = 0;
+      state.due = current.add(const Duration(hours: 6));
+    }
+    words[key] = state;
+    studyDays.add(dayKey(current));
+    await save();
+    notifyListeners();
+  }
+
+  Future<void> setActiveLevel(String code) async {
+    if (activeLevel == code || levelByCode(code) == null) return;
+    activeLevel = code;
+    notifyListeners();
+    await save();
+  }
+
+  Future<void> setAppearance(String value) async {
+    appearance = value;
+    notifyListeners();
+    await save();
+  }
+
+  Future<void> reset() async {
+    doneLessons.clear();
+    words.clear();
+    studyDays.clear();
+    await save();
+    notifyListeners();
+  }
+
+  /// Days in a row he studied, counting back from today (or yesterday if he
+  /// has not started today yet).
+  int get streak {
+    if (studyDays.isEmpty) return 0;
+    var day = DateTime(now.year, now.month, now.day);
+    if (!studyDays.contains(dayKey(day))) {
+      day = day.subtract(const Duration(days: 1));
+      if (!studyDays.contains(dayKey(day))) return 0;
+    }
+    var count = 0;
+    while (studyDays.contains(dayKey(day))) {
+      count++;
+      day = day.subtract(const Duration(days: 1));
+    }
+    return count;
+  }
+
+  int get trackedWords => words.length;
+
+  int get settledWords => words.values.where((w) => w.stage >= 3).length;
+
+  static String dayKey(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
+}

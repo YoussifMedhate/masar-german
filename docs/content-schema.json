@@ -1,0 +1,102 @@
+{
+  "$comment": "Content schema for Masar German (مسار ألماني). One level per file. Fields marked required must be present; nothing else is allowed to change the shape without telling the app agent first.",
+  "schemaVersion": 1,
+  "level": {
+    "code": "A1",
+    "title": "A1 — البداية",
+    "line": "من أول حرف لحد امتحان A1 كامل.",
+    "lessons": ["<Lesson> ... in teaching order"]
+  },
+  "lesson": {
+    "id": "a1-l10",
+    "number": 10,
+    "title": "تصريف الأفعال المنتظمة",
+    "subtitle": "Konjugation",
+    "goal": "تصرف أي فعل عادي في المضارع من غير ما تفكر.",
+    "videos": ["<Video> ... at least one, the first one is the main video"],
+    "notes": ["<Note> ... 2 to 4 blocks"],
+    "words": ["<Word> ... 10 to 14 words"]
+  },
+  "video": {
+    "id": "CxPWSjxfpBE",
+    "title": "تعلم تصريف الأفعال الألمانية المنتظمة بسهولة للمبتدئين A1",
+    "seconds": 379,
+    "primary": true
+  },
+  "note": {
+    "title": "القاعدة",
+    "lines": [
+      "الفعل في المصدر بينتهي بـ -en: lernen, spielen, kaufen.",
+      "بنشيل -en وبنحط النهاية: ich -e, du -st, er/sie/es -t."
+    ]
+  },
+  "word": {
+    "de": "spielen",
+    "ar": "يلعب",
+    "example": "Ich spiele Fußball.",
+    "exampleAr": "أنا بلعب كورة."
+  },
+  "rules": {
+    "ids": "Lesson ids are <levelcode lowercased>-l<number>, e.g. a1-l10, a2-l3, b1-l1. They must be unique inside the level and never reused.",
+    "number": "Starts at 1 and increases by exactly 1 in array order. The array order IS the teaching order.",
+    "videos": "id is the real YouTube video id (11 characters). seconds is the duration in whole seconds. Exactly one video has primary true; it is the main teaching video, the rest are extras shown under it. Every video must open on YouTube: no placeholder ids.",
+    "notes": "title is a short Arabic heading (3 to 5 words). lines are single sentences of Egyptian Arabic, German terms kept in German, 2 to 5 lines per block.",
+    "words": "de is the German word with its article for nouns (der Tisch, not Tisch), in its normal spelling including umlauts. ar is the meaning in Egyptian Arabic. example and exampleAr are optional but wanted for verbs and nouns: a short German sentence and its Arabic meaning.",
+    "titles": "title is Arabic with the German grammar term after it (بناء الجملة — Der Satzbau). subtitle is the German term alone (Der Satzbau).",
+    "goal": "One Arabic sentence saying what the learner can do after the lesson.",
+    "language": "Explanations in Egyptian Arabic, German kept in German. No MSA-heavy phrasing.",
+    "bidi": "Never put a standalone Arabic 'و' or 'أو' between two German words; use a Latin comma or a slash (be-/ver-, t/d). No arrow characters (→): use '='. Arabic commas only between Arabic clauses, Latin commas inside German lists.",
+    "wordCount": "10 to 14 words per lesson, no duplicates of words already used in the same level."
+  },
+  "exampleLesson": {
+    "id": "a1-l10",
+    "number": 10,
+    "title": "تصريف الأفعال المنتظمة",
+    "subtitle": "Konjugation",
+    "goal": "تصرف أي فعل عادي في المضارع من غير ما تفكر.",
+    "videos": [
+      {
+        "id": "CxPWSjxfpBE",
+        "title": "تعلم تصريف الأفعال الألمانية المنتظمة بسهولة للمبتدئين A1",
+        "seconds": 379,
+        "primary": true
+      },
+      {
+        "id": "ARQgMktT6rU",
+        "title": "تصريف الأفعال: الاستثناءات والحرف الحارس (e) — الجزء الثاني",
+        "seconds": 453,
+        "primary": false
+      }
+    ],
+    "notes": [
+      {
+        "title": "القاعدة",
+        "lines": [
+          "الفعل في المصدر بينتهي بـ -en: lernen, spielen, kaufen.",
+          "بنشيل -en وبنحط النهاية: ich -e, du -st, er/sie/es -t.",
+          "wir -en, ihr -t, sie/Sie -en."
+        ]
+      },
+      {
+        "title": "الحرف الحارس e",
+        "lines": [
+          "لو جذر الفعل بينتهي بـ t/d بنزود e قبل النهاية: du arbeitest, er arbeitet."
+        ]
+      }
+    ],
+    "words": [
+      {"de": "spielen", "ar": "يلعب", "example": "Ich spiele Fußball.", "exampleAr": "أنا بلعب كورة."},
+      {"de": "trinken", "ar": "يشرب", "example": "Er trinkt Wasser.", "exampleAr": "هو بيشرب مية."},
+      {"de": "kaufen", "ar": "يشتري", "example": "Wir kaufen Brot.", "exampleAr": "إحنا بنشتري عيش."},
+      {"de": "sagen", "ar": "يقول"},
+      {"de": "suchen", "ar": "يدور على"},
+      {"de": "brauchen", "ar": "يحتاج"},
+      {"de": "warten", "ar": "يستنى"},
+      {"de": "reisen", "ar": "يسافر"},
+      {"de": "kochen", "ar": "يطبخ"},
+      {"de": "putzen", "ar": "ينضف"},
+      {"de": "tanzen", "ar": "يرقص"},
+      {"de": "öffnen", "ar": "يفتح"}
+    ]
+  }
+}

@@ -1,0 +1,134 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:masar_german/content.dart';
+import 'package:masar_german/quiz.dart';
+import 'package:masar_german/store.dart';
+
+void main() {
+  DateTime clock = DateTime(2026, 12, 17, 20);
+
+  Store fresh({String? seed}) {
+    clock = DateTime(2026, 12, 17, 20);
+    final store = Store(
+      MemoryStorage(seed),
+      clock: () => clock,
+      levels: const [levelA1],
+    );
+    return store;
+  }
+
+  final first = levelA1.lessons[0];
+  final second = levelA1.lessons[1];
+
+  test('a finished lesson seeds the schedule from the recall check', () async {
+    final store = fresh();
+    await store.load();
+    await store.completeLesson(second, missed: {'bitte', 'nein'});
+
+    expect(store.isDone(second.id), isTrue);
+    expect(store.doneCount(levelA1.lessons), 1);
+
+    final right = store.words['${second.id}|Hallo']!;
+    expect(right.stage, 1);
+    expect(right.due, DateTime(2026, 12, 18, 20));
+
+    final missed = store.words['${second.id}|bitte']!;
+    expect(missed.stage, 0);
+    expect(missed.due, DateTime(2026, 12, 17, 20));
+    expect(store.dueCount(levelA1.lessons), 2);
+  });
+
+  test('a right answer moves the word to the next gap', () async {
+    final store = fresh();
+    await store.load();
+    await store.completeLesson(first);
+
+    final word = first.words.first;
+    final state = store.words[Store.keyOf(first, word)]!;
+    expect(state.stage, 1);
+
+    clock = DateTime(2026, 12, 18, 20);
+    await store.review(first, word, correct: true);
+    expect(state.stage, 2);
+    expect(state.due, DateTime(2026, 12, 21, 20));
+
+    await store.review(first, word, correct: true);
+    expect(state.stage, 3);
+    expect(state.due, DateTime(2026, 12, 25, 20));
+  });
+
+  test('a wrong answer sends the word back to the start', () async {
+    final store = fresh();
+    await store.load();
+    await store.completeLesson(first);
+    final word = first.words.first;
+    final state = store.words[Store.keyOf(first, word)]!;
+
+    clock = DateTime(2026, 12, 20, 20);
+    await store.review(first, word, correct: true);
+    await store.review(first, word, correct: false);
+
+    expect(state.stage, 0);
+    expect(state.wrong, 1);
+    expect(state.due, DateTime(2026, 12, 20, 26));
+  });
+
+  test('the streak counts days in a row', () async {
+    final store = fresh();
+    await store.load();
+    await store.completeLesson(first);
+    expect(store.streak, 1);
+
+    clock = DateTime(2026, 12, 18, 9);
+    await store.review(first, first.words.first, correct: true);
+    expect(store.streak, 2);
+
+    clock = DateTime(2026, 12, 20, 9);
+    await store.review(first, first.words.first, correct: true);
+    expect(store.streak, 1);
+  });
+
+  test('progress survives a save and a reload', () async {
+    final storage = MemoryStorage();
+    final store = Store(
+      storage,
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: const [levelA1],
+    );
+    await store.load();
+    await store.completeLesson(first);
+    await store.setAppearance('dark');
+
+    final again = Store(
+      storage,
+      clock: () => DateTime(2026, 12, 18, 21),
+      levels: const [levelA1],
+    );
+    await again.load();
+    expect(again.isDone(first.id), isTrue);
+    expect(again.appearance, 'dark');
+    expect(again.trackedWords, first.words.length);
+    expect(again.dueCount(levelA1.lessons), first.words.length);
+  });
+
+  test('a corrupt file does not lock him out', () async {
+    final store = fresh(seed: '{not json');
+    await store.load();
+    expect(store.loaded, isTrue);
+    expect(store.doneLessons, isEmpty);
+  });
+
+  test('the recall check asks five questions with one right answer', () {
+    final questions = buildQuestions(
+      targets: [for (final word in first.words) Target(first, word)],
+      pool: levelA1.allWords,
+    );
+    expect(questions.length, 5);
+    for (final question in questions) {
+      expect(question.options[question.answer], question.correct);
+      expect(question.options.toSet().length, question.options.length);
+      expect(question.options.length, 4);
+    }
+    expect(questions.first.germanFirst, isTrue);
+    expect(questions[1].germanFirst, isFalse);
+  });
+}
