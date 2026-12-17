@@ -130,7 +130,9 @@ class ReviewPage extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Num(
+                    // Two numbers around an Arabic word: each one is isolated
+                    // by the mixed-text helper, or they swap places on screen.
+                    MixedText(
                       '${fresh.length} من ${store.newCardsPerDay}',
                       style: TextStyle(fontSize: 12, color: m.muted),
                     ),
