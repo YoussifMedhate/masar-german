@@ -65,6 +65,15 @@ class LevelPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Bar(progress, height: 7),
+                      if (next != null) ...[
+                        const SizedBox(height: 10),
+                        MasarButton(
+                          'كمّل من الدرس ${next.number}',
+                          icon: Icons.play_arrow_rounded,
+                          expand: true,
+                          onPressed: () => openLesson(context, store, next),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -119,7 +128,8 @@ class LevelPage extends StatelessWidget {
                 const SizedBox(height: 18),
                 const SectionHead(
                   'الدروس',
-                  caption: 'بالترتيب، والدرس مبني على اللي قبله',
+                  caption:
+                      'كل الدروس مفتوحة. «مفتوح» معناها إنك لسه ما خلصتهوش، مش مقفول — تقدر تفتح أي درس في أي وقت.',
                 ),
                 const SizedBox(height: 10),
               ],
@@ -155,6 +165,7 @@ class LevelPage extends StatelessWidget {
               store: store,
               lesson: lesson,
               isNext: next?.id == lesson.id,
+              previousTitle: index >= 2 ? level.lessons[index - 2].title : null,
             ),
           );
         },
@@ -168,11 +179,15 @@ class _LessonTile extends StatelessWidget {
     required this.store,
     required this.lesson,
     required this.isNext,
+    this.previousTitle,
   });
 
   final Store store;
   final Lesson lesson;
   final bool isNext;
+
+  /// The lesson before this one, so the next lesson says what it builds on.
+  final String? previousTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -228,6 +243,21 @@ class _LessonTile extends StatelessWidget {
                   '${lesson.videos.length} فيديو · ${lesson.length} · ${lesson.words.length} كلمة',
                   style: TextStyle(fontSize: 11.5, color: m.faint),
                 ),
+                if (isNext) ...[
+                  const SizedBox(height: 6),
+                  MixedText(
+                    'الهدف: ${lesson.goal}',
+                    style: TextStyle(fontSize: 11.5, height: 1.6, color: m.muted),
+                  ),
+                  if (previousTitle != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: MixedText(
+                        'بعد درس: $previousTitle',
+                        style: TextStyle(fontSize: 11.5, color: m.faint),
+                      ),
+                    ),
+                ],
               ],
             ),
           ),
@@ -235,9 +265,9 @@ class _LessonTile extends StatelessWidget {
           if (done)
             const Pill('خلصته', tone: Tone.done, dense: true)
           else if (isNext)
-            const Pill('اللي بعده', tone: Tone.accent, dense: true)
+            const Pill('ابدأ من هنا', tone: Tone.accent, dense: true)
           else
-            const Pill('لسه', dense: true),
+            const Pill('مفتوح', dense: true),
         ],
       ),
     );
