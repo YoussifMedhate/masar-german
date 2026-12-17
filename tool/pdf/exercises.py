@@ -31,12 +31,14 @@ BASE = """
 der die das den dem des ein eine einen einem einer eines
 ich du er sie es wir ihr
 bin bist ist sind seid habe hast hat haben habt
+kann kannst können muss musst müssen will willst wollen soll sollst sollen darf darfst dürfen mag
 werde wirst wird werden wird
 und oder aber auch nicht kein keine keinen keinem
 in im an am auf mit zu zum zur von vom bei aus für über unter vor nach
+ins ans aufs
 ist war sind waren
 was wie wo wann warum wer welche welcher welches
-ja nein bitte danke
+ja nein bitte danke so
 mein meine dein deine sein seine unser unsere
 Ali Müller Berlin Kairo Ägypten Deutschland Deutsch Goethe
 hier dort jetzt heute morgen gestern
@@ -56,11 +58,14 @@ def normalise(word: str) -> str:
 class Level:
     code: str
     lessons: list[dict]
+    #: The level below this one. An A2 lesson may use any A1 word: the course is
+    #: cumulative, and a gate that forgot A1 would call «gehen» unknown.
+    prior: "Level | None" = None
 
     @property
     def glossary(self) -> dict[str, str]:
         """Every German word the level knows, mapped to its Arabic meaning."""
-        out: dict[str, str] = {}
+        out: dict[str, str] = self.prior.glossary if self.prior else {}
         for lesson in self.lessons:
             for word in lesson.get("words", []):
                 meaning = (word.get("ar") or "").strip()
@@ -77,7 +82,7 @@ class Level:
 
     def known(self, upto: int) -> set[str]:
         """Everything taught up to and including lesson index `upto`."""
-        words = {normalise(word) for word in BASE}
+        words = self.prior.known(len(self.prior.lessons) - 1) if self.prior else {normalise(w) for w in BASE}
         for lesson in self.lessons[: upto + 1]:
             for word in lesson.get("words", []):
                 for form in (word.get("de"), word.get("plural")):
@@ -99,7 +104,10 @@ class Level:
         # Compare stems, not whole words: «kaufe» and «kaufen» must meet in the
         # middle, and so must «esse»/«essen» and «sehe»/«sehen».
         def stem(word: str) -> str:
-            for ending in ("est", "et", "en", "st", "e", "t", "n", "s"):
+            # Fold the umlaut and the ß first: «trägt» and «tragen» are the same
+            # verb, and the word lists hold the infinitive.
+            word = word.translate(str.maketrans({"ä": "a", "ö": "o", "ü": "u", "ß": "ss"}))
+            for ending in ("est", "et", "en", "st", "em", "er", "es", "e", "t", "n", "s"):
                 if word.endswith(ending) and len(word) - len(ending) >= 3:
                     return word[: -len(ending)]
             return word
@@ -139,7 +147,11 @@ class Level:
 
 def load(level_name: str) -> Level:
     data = json.loads((CONTENT / f"{level_name}.json").read_text())
-    return Level(data["level"]["code"], data["level"]["lessons"])
+    prior = None
+    order = ["a1", "a2", "b1"]
+    if level_name in order and order.index(level_name) > 0:
+        prior = load(order[order.index(level_name) - 1])
+    return Level(data["level"]["code"], data["level"]["lessons"], prior)
 
 
 @dataclass

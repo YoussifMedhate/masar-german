@@ -30,6 +30,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import exercises  # noqa: E402
 import bank_a1  # noqa: E402
+import bank_a2  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT = ROOT / "assets" / "content"
@@ -306,12 +307,12 @@ def word_rows(lesson: dict) -> str:
     return "".join(rows)
 
 
-def bank_items(lesson: dict) -> list:
+def bank_items(lesson: dict, bank) -> list:
     """The bank's items for this lesson's pattern notes, in note order."""
     out = []
     for note in lesson.get("notes", []):
         title = (note.get("title") or "").strip()
-        entry = bank_a1.TOPICS.get(title)
+        entry = bank.TOPICS.get(title)
         if entry is None:
             continue
         for kind, prompt, answer in entry["items"]:
@@ -333,7 +334,9 @@ def exercises_html(level_name: str, index: int, lesson: dict | None = None) -> s
     """The exercises and their answers for one lesson."""
     level = exercises.load(level_name)
     words, _derived = exercises.lesson_exercises(level, index)
-    grammar = bank_items(lesson or level.lessons[index]) if level_name == "a1" else _derived
+    banks = {"a1": bank_a1, "a2": bank_a2}
+    bank = banks.get(level_name)
+    grammar = bank_items(lesson or level.lessons[index], bank) if bank else _derived
     if not words and not grammar:
         return ""
 
