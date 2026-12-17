@@ -133,6 +133,14 @@ void main() {
     await tester.pumpAndSettle();
     await shoot(tester, '04_level');
 
+    // The units button pushed the list down, so scroll the lesson into view.
+    for (var i = 0;
+        i < 8 &&
+            mixed('الضمائر وفعل sein', inside: LevelPage).evaluate().isEmpty;
+        i++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.pumpAndSettle();
+    }
     await tester.tap(mixed('الضمائر وفعل sein', inside: LevelPage).first);
     await tester.pumpAndSettle();
     await shoot(tester, '05_lesson');
