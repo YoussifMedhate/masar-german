@@ -8,6 +8,7 @@ import 'diagnosis_page.dart';
 import 'mock_exam_page.dart';
 import 'lesson_page.dart';
 import 'level_check_page.dart';
+import 'passport_page.dart';
 import 'placement_page.dart';
 import 'themes_page.dart';
 
@@ -37,7 +38,21 @@ class LevelPage extends StatelessWidget {
       rows.addAll(level.lessonsOf(unit));
     }
     return Scaffold(
-      appBar: masarBar(),
+      appBar: masarBar(
+        actions: [
+          // The passport is where the can-do goals meet the figures the app
+          // actually measured, so it hangs off the level it belongs to.
+          IconButton(
+            tooltip: 'جواز التقدم',
+            icon: const Icon(Icons.workspace_premium_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => PassportPage(store, focus: level.code),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: ListView.builder(
         padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 28),
         itemCount: rows.length + 2,

@@ -17,6 +17,7 @@ import 'package:masar_german/pages/diagnosis_page.dart';
 import 'package:masar_german/pages/mock_exam_page.dart';
 import 'package:masar_german/pages/lesson_page.dart';
 import 'package:masar_german/pages/levels_page.dart';
+import 'package:masar_german/pages/passport_page.dart';
 import 'package:masar_german/pages/practice_page.dart';
 import 'package:masar_german/pages/recall_page.dart';
 import 'package:masar_german/pages/tasks_page.dart';
@@ -508,5 +509,62 @@ void main() {
     await tester.tap(navItem('الإعدادات'));
     await tester.pumpAndSettle();
     await shoot(tester, '11_settings');
+  });
+
+  // The passport: first with nothing measured, then with the three things it
+  // is allowed to show — a saved checkpoint, review answers, a finished exam.
+  Future<Store> passportStore() async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1, loadLevel('a2'), loadLevel('b1')],
+    );
+    await store.load();
+    return store;
+  }
+
+  testWidgets('passport, nothing measured yet', (tester) async {
+    await start(tester, PassportPage(await passportStore()));
+    await shoot(tester, '39_passport_empty');
+  });
+
+  testWidgets('passport with evidence', (tester) async {
+    final store = await passportStore();
+    final unit = levelA1.units.first;
+    await store.saveCheckpoint(
+      'A1',
+      unit,
+      CheckpointResult({
+        'hoeren': [4, 5],
+        'lesen': [3, 5],
+        'schreiben': [2, 4],
+        'sprechen': [7, 9],
+      }, DateTime(2026, 12, 12)),
+    );
+    final lessons = levelA1.lessonsOf(unit);
+    for (final word in lessons.first.words.take(6)) {
+      await store.review(word, correct: true);
+    }
+    for (final word in lessons[1].words.take(2)) {
+      await store.review(word, correct: false);
+    }
+    await store.saveExam(
+      ExamAttempt(
+        levelCode: 'A1',
+        sectionIndex: ExamPlan.forLevel('A1').sections.length,
+        sectionStartedAt: DateTime(2026, 12, 16),
+        scores: {
+          'lesen': [13, 15],
+          'hoeren': [11, 12],
+          'schreiben': [9, 12],
+          'sprechen': [7, 9],
+        },
+      ),
+    );
+    await start(tester, PassportPage(store, focus: 'A1'));
+    await shoot(tester, '40_passport_a1');
+    await tester.drag(find.byType(ListView).first, const Offset(0, -700));
+    await tester.pumpAndSettle();
+    await shoot(tester, '41_passport_units');
   });
 }
