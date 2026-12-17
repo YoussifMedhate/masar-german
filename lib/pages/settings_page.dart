@@ -485,36 +485,33 @@ class _ReminderCardState extends State<ReminderCard> {
     if (mounted) setState(() => busy = false);
   }
 
-  /// Changes the reminder time. Saving moves the alarm immediately, and the
-  /// choice is kept even while the reminder is off.
+  /// Changes the reminder time. The app asks with its own hour and minute
+  /// fields instead of the Material dial: on a 24-hour dial the hand can sit on
+  /// the inner ring's «19» while the header reads «07», and a control that
+  /// disagrees with itself is worse than a plain one.
   Future<void> _pickTime(ReminderStatus state) async {
-    final picked = await showTimePicker(
+    final picked = await showModalBottomSheet<({int hour, int minute})>(
       context: context,
-      initialTime: TimeOfDay(hour: state.hour, minute: state.minute),
-      helpText: 'اختار ميعاد التذكير',
-      cancelText: 'إلغاء',
-      confirmText: 'احفظ',
-      // Latin digits and a 24-hour dial, so the picker agrees with the time
-      // shown on the card and everywhere else in the app. The labels stay
-      // Arabic.
-      builder: (context, child) => Localizations.override(
-        context: context,
-        locale: const Locale('en'),
-        child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-          child: child ?? const SizedBox.shrink(),
-        ),
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => _TimeSheet(
+        hour: state.hour,
+        minute: state.minute,
       ),
     );
     if (picked == null || !mounted) return;
     await _run(() async {
       await Reminders.setTime(hour: picked.hour, minute: picked.minute);
     });
-    if (mounted) toast(context, 'التذكير بقى الساعة ${_label(picked)}.');
+    if (mounted) {
+      toast(
+        context,
+        'التذكير بقى الساعة '
+        '${picked.hour.toString().padLeft(2, '0')}:'
+        '${picked.minute.toString().padLeft(2, '0')}.',
+      );
+    }
   }
-
-  String _label(TimeOfDay time) =>
-      '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
 
   Future<void> _toggle(bool on) async {
     await _run(() async {
@@ -691,6 +688,156 @@ class _ReminderLine extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+
+/// A plain hour-and-minute sheet: two lists, no dial, so what is chosen is
+/// exactly what is shown.
+class _TimeSheet extends StatefulWidget {
+  const _TimeSheet({required this.hour, required this.minute});
+
+  final int hour;
+  final int minute;
+
+  @override
+  State<_TimeSheet> createState() => _TimeSheetState();
+}
+
+class _TimeSheetState extends State<_TimeSheet> {
+  late int hour = widget.hour;
+  late int minute = widget.minute;
+
+  String _two(int value) => value.toString().padLeft(2, '0');
+
+  @override
+  Widget build(BuildContext context) {
+    final m = context.c;
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(18, 16, 18, 22),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+          const SectionHead(
+            'ميعاد التذكير',
+            caption: '٢٤ ساعة — الساعة والدقيقة',
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: Text(
+              '${_two(hour)}:${_two(minute)}',
+              textDirection: TextDirection.ltr,
+              style: TextStyle(
+                fontSize: 34,
+                fontWeight: FontWeight.w700,
+                color: m.inkColor,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _NumberList(
+                  label: 'الساعة',
+                  values: [for (var i = 0; i < 24; i++) i],
+                  selected: hour,
+                  format: _two,
+                  onPick: (value) => setState(() => hour = value),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _NumberList(
+                  label: 'الدقيقة',
+                  values: [for (var i = 0; i < 60; i += 5) i],
+                  selected: minute,
+                  format: _two,
+                  onPick: (value) => setState(() => minute = value),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          MasarButton(
+            'احفظ الميعاد',
+            icon: Icons.check_rounded,
+            expand: true,
+            onPressed: () =>
+                Navigator.of(context).pop((hour: hour, minute: minute)),
+          ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NumberList extends StatelessWidget {
+  const _NumberList({
+    required this.label,
+    required this.values,
+    required this.selected,
+    required this.format,
+    required this.onPick,
+  });
+
+  final String label;
+  final List<int> values;
+  final int selected;
+  final String Function(int) format;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = context.c;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(fontSize: 12, color: m.muted)),
+        const SizedBox(height: 6),
+        // Every value is on screen, so the chosen one is always visible and
+        // there is nothing to scroll to or misread.
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final value in values)
+              InkWell(
+                onTap: () => onPick(value),
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: value == selected ? m.accent : m.cardAlt,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: value == selected ? m.accent : m.border,
+                    ),
+                  ),
+                  child: Text(
+                    format(value),
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: value == selected
+                          ? FontWeight.w700
+                          : FontWeight.w400,
+                      color: value == selected ? m.onAccent : m.inkColor,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
