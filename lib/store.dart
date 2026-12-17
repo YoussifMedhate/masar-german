@@ -144,6 +144,11 @@ class Store extends ChangeNotifier {
   static const intervals = [1, 3, 7, 16, 35];
 
   final Set<String> doneLessons = {};
+
+  /// Videos he has watched, keyed `lessonId|videoId`, and the sittings of
+  /// long lessons he has finished, keyed `lessonId|sessionIndex`.
+  final Set<String> watchedVideos = {};
+  final Set<String> doneSessions = {};
   final Map<String, WordState> words = {};
   final Set<String> studyDays = {};
 
@@ -181,7 +186,7 @@ class Store extends ChangeNotifier {
 
   /// The one file format this app reads and writes. Bump it only with a
   /// migration; the importer refuses anything newer.
-  static const progressVersion = 3;
+  static const progressVersion = 4;
 
   Future<void> load() async {
     final raw = await _storage.read();
@@ -206,6 +211,12 @@ class Store extends ChangeNotifier {
     }
     for (final day in (data['days'] as List<Object?>? ?? const [])) {
       if (day is String) studyDays.add(day);
+    }
+    for (final key in (data['videos'] as List<Object?>? ?? const [])) {
+      if (key is String) watchedVideos.add(key);
+    }
+    for (final key in (data['sessions'] as List<Object?>? ?? const [])) {
+      if (key is String) doneSessions.add(key);
     }
     final version = (data['v'] as num?)?.toInt() ?? 1;
     for (final entry in (data['notes'] as Map<String, Object?>? ?? const {})
@@ -265,6 +276,8 @@ class Store extends ChangeNotifier {
 
   void _clearProgress() {
     doneLessons.clear();
+    watchedVideos.clear();
+    doneSessions.clear();
     words.clear();
     studyDays.clear();
     notes.clear();
@@ -277,6 +290,8 @@ class Store extends ChangeNotifier {
     'appearance': appearance,
     'activeLevel': activeLevel,
     'done': doneLessons.toList()..sort(),
+    'videos': watchedVideos.toList()..sort(),
+    'sessions': doneSessions.toList()..sort(),
     'days': studyDays.toList()..sort(),
     'words': {for (final e in words.entries) e.key: e.value.toJson()},
     'notes': notes,
@@ -349,6 +364,47 @@ class Store extends ChangeNotifier {
   }
 
   bool isDone(String lessonId) => doneLessons.contains(lessonId);
+
+  bool videoWatched(String lessonId, String videoId) =>
+      watchedVideos.contains('$lessonId|$videoId');
+
+  Future<void> setVideoWatched(
+    String lessonId,
+    String videoId,
+    bool watched,
+  ) async {
+    final key = '$lessonId|$videoId';
+    if (watched) {
+      watchedVideos.add(key);
+    } else {
+      watchedVideos.remove(key);
+    }
+    await save();
+    notifyListeners();
+  }
+
+  int watchedCountOf(Lesson lesson) => lesson.videos
+      .where((video) => videoWatched(lesson.id, video.id))
+      .length;
+
+  bool sessionDone(String lessonId, int index) =>
+      doneSessions.contains('$lessonId|$index');
+
+  int sessionsDoneOf(Lesson lesson) => lesson.sessions
+      .where((session) => sessionDone(lesson.id, session.index))
+      .length;
+
+  Future<void> markSessionDone(String lessonId, int index) async {
+    doneSessions.add('$lessonId|$index');
+    await save();
+    notifyListeners();
+  }
+
+  Future<void> clearSessionDone(String lessonId, int index) async {
+    doneSessions.remove('$lessonId|$index');
+    await save();
+    notifyListeners();
+  }
 
   int doneCount(List<Lesson> of) => of.where((l) => isDone(l.id)).length;
 

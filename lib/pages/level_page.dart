@@ -326,7 +326,8 @@ class _LessonTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  '${lesson.videos.length} فيديو · ${lesson.length} · ${lesson.words.length} كلمة',
+                  '${lesson.videos.length} فيديو · ${lesson.length} · ${lesson.words.length} كلمة'
+                  '${lesson.sessions.length > 1 ? ' · ${lesson.sessions.length} حصص' : ''}',
                   style: TextStyle(fontSize: 11.5, color: m.faint),
                 ),
                 if (isNext) ...[

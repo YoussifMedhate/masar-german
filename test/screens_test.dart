@@ -10,6 +10,7 @@ import 'package:masar_german/main.dart';
 import 'package:masar_german/pages/level_page.dart';
 import 'package:masar_german/pages/level_check_page.dart';
 import 'package:masar_german/pages/daily_plan_page.dart';
+import 'package:masar_german/pages/lesson_page.dart';
 import 'package:masar_german/pages/levels_page.dart';
 import 'package:masar_german/pages/practice_page.dart';
 import 'package:masar_german/pages/recall_page.dart';
@@ -23,7 +24,6 @@ Future<void> loadFonts() async {
   for (final name in [
     'Cairo-Regular.ttf',
     'Cairo-Bold.ttf',
-    'Cairo-Heavy.ttf',
   ]) {
     final bytes = await File('assets/fonts/$name').readAsBytes();
     loader.addFont(Future.value(ByteData.view(bytes.buffer)));
@@ -121,6 +121,31 @@ void main() {
   testWidgets('home dark', (tester) async {
     await start(tester, HomeShell(await seeded()), dark: Brightness.dark);
     await shoot(tester, '02_home_dark');
+  });
+
+  testWidgets('a long lesson opens as sittings', (tester) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    final lesson = levelA1.lessons.firstWhere(
+      (l) => l.sessions.length > 1 && l.sessions.first.words.isNotEmpty,
+    );
+    await store.setVideoWatched(
+      lesson.id,
+      lesson.sessions.first.videos.first.id,
+      true,
+    );
+    await start(tester, LessonPage(store, lesson));
+    await shoot(tester, '21_long_lesson_sessions');
+    final scrollable = find.byType(ListView);
+    await tester.drag(scrollable, const Offset(0, -1200));
+    await tester.pumpAndSettle();
+    await tester.drag(scrollable, const Offset(0, -1200));
+    await tester.pumpAndSettle();
+    await shoot(tester, '22_long_lesson_sitting_done');
   });
 
   testWidgets('levels and the A1 path', (tester) async {

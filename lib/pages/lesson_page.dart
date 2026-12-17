@@ -30,11 +30,27 @@ Future<void> openVideo(BuildContext context, String url) async {
   }
 }
 
-class LessonPage extends StatelessWidget {
+class LessonPage extends StatefulWidget {
   const LessonPage(this.store, this.lesson, {super.key});
 
   final Store store;
   final Lesson lesson;
+
+  @override
+  State<LessonPage> createState() => _LessonPageState();
+}
+
+class _LessonPageState extends State<LessonPage> {
+  late int _session;
+
+  Store get store => widget.store;
+  Lesson get lesson => widget.lesson;
+
+  @override
+  void initState() {
+    super.initState();
+    _session = lesson.firstOpenSession(store.doneSessions);
+  }
 
   /// His own notes on this lesson, kept with his progress.
   Future<void> _openNotes(BuildContext context) async {
@@ -98,6 +114,11 @@ class LessonPage extends StatelessWidget {
     final m = context.c;
     final done = store.isDone(lesson.id);
     final unseen = store.newWordsOf(lesson).length;
+    final sessions = lesson.sessions;
+    final split = sessions.length > 1;
+    final current = sessions[_session.clamp(0, sessions.length - 1)];
+    final watched = store.watchedCountOf(lesson);
+    final sessionsDone = store.sessionsDoneOf(lesson);
     return Scaffold(
       appBar: masarBar(),
       body: PageList(
@@ -107,40 +128,107 @@ class LessonPage extends StatelessWidget {
             line: lesson.goal,
             eyebrow: 'الدرس ${lesson.number} · ${lesson.subtitle}',
           ),
+          if (split) ...[
+            const SizedBox(height: 12),
+            _SessionStrip(
+              sessions: sessions,
+              current: current.index,
+              isDone: (index) => store.sessionDone(lesson.id, index),
+              onPick: (index) => setState(() => _session = index),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'الدرس مقسوم ${sessions.length == 2 ? 'حصتين' : '${sessions.length} حصص'}، '
+              'كل حصة لحد $sessionMinutesLabel. '
+              '${sessionsDone == 0 ? 'لسه ما خلصتش ولا حصة.' : 'خلصت $sessionsDone من ${sessions.length}.'}',
+              style: TextStyle(fontSize: 11.5, height: 1.6, color: m.muted),
+            ),
+          ],
           const SizedBox(height: 14),
-          SectionHead(
-            'الفيديو',
-            caption: '${lesson.videos.length} فيديو · ${lesson.length} من الشرح',
-          ),
-          const SizedBox(height: 10),
-          _VideoPanel(video: lesson.mainVideo, primary: true),
-          for (final video in lesson.videos.skip(1)) ...[
-            const SizedBox(height: 8),
-            _VideoPanel(video: video, primary: false),
+          if (current.videos.isNotEmpty) ...[
+            SectionHead(
+              'الفيديو',
+              caption:
+                  '${current.videos.length} فيديو · ${_minutesOf(current)} من الشرح · '
+                  'شفت $watched من ${lesson.videos.length}',
+            ),
+            const SizedBox(height: 10),
+            for (var i = 0; i < current.videos.length; i++) ...[
+              if (i > 0) const SizedBox(height: 8),
+              _VideoPanel(
+                video: current.videos[i],
+                primary: current.videos[i].id == lesson.mainVideo.id,
+                watched: store.videoWatched(lesson.id, current.videos[i].id),
+                onToggle: () => store.setVideoWatched(
+                  lesson.id,
+                  current.videos[i].id,
+                  !store.videoWatched(lesson.id, current.videos[i].id),
+                ),
+              ),
+            ],
+            const SizedBox(height: 20),
           ],
-          const SizedBox(height: 20),
-          const SectionHead(
-            'قواعد الدرس',
-            caption: 'بالعربي، والألماني زي ما هو',
-          ),
-          const SizedBox(height: 10),
-          for (final note in lesson.notes) ...[
-            _NotePanel(note: note),
-            const SizedBox(height: 8),
+          if (current.notes.isNotEmpty) ...[
+            SectionHead(
+              'قواعد الدرس',
+              caption: split
+                  ? 'بالعربي، والألماني زي ما هو · ${current.notes.length} من ${lesson.notes.length}'
+                  : 'بالعربي، والألماني زي ما هو',
+            ),
+            const SizedBox(height: 10),
+            for (final note in current.notes) ...[
+              _NotePanel(note: note),
+              const SizedBox(height: 8),
+            ],
+            const SizedBox(height: 12),
           ],
-          const SizedBox(height: 12),
-          SectionHead(
-            'كلمات الدرس',
-            caption: unseen == 0
-                ? '${lesson.words.length} كلمة — كلهم دخلوا المراجعة'
-                : '${lesson.words.length} كلمة · $unseen لسه جديدة',
-          ),
-          const SizedBox(height: 10),
-          for (final word in lesson.words) ...[
-            _WordRow(word: word),
-            const SizedBox(height: 6),
+          if (current.words.isNotEmpty) ...[
+            SectionHead(
+              'كلمات الدرس',
+              caption: split
+                  ? '${current.words.length} من ${lesson.words.length} كلمة في الحصة ديه'
+                  : unseen == 0
+                  ? '${lesson.words.length} كلمة — كلهم دخلوا المراجعة'
+                  : '${lesson.words.length} كلمة · $unseen لسه جديدة',
+            ),
+            const SizedBox(height: 10),
+            for (final word in current.words) ...[
+              _WordRow(word: word),
+              const SizedBox(height: 6),
+            ],
+            const SizedBox(height: 16),
           ],
-          const SizedBox(height: 16),
+          if (split) ...[
+            MasarButton(
+              store.sessionDone(lesson.id, current.index)
+                  ? 'الحصة ديه خلصت'
+                  : 'خلصت الحصة ديه',
+              icon: store.sessionDone(lesson.id, current.index)
+                  ? Icons.check_circle_rounded
+                  : Icons.done_all_rounded,
+              kind: store.sessionDone(lesson.id, current.index)
+                  ? ButtonKind.ghost
+                  : ButtonKind.primary,
+              expand: true,
+              onPressed: store.sessionDone(lesson.id, current.index)
+                  ? null
+                  : () async {
+                      final index = current.index;
+                      await store.markSessionDone(lesson.id, index);
+                      if (!context.mounted) return;
+                      if (index < sessions.length - 1) {
+                        setState(() => _session = index + 1);
+                        toast(
+                          context,
+                          'الحصة ${index + 1} خلصت. الجاية الحصة ${index + 2}.',
+                        );
+                      } else {
+                        toast(context, 'خلصت كل حصص الدرس.');
+                      }
+                    },
+            ),
+            const SizedBox(height: 16),
+          ],
           OutlinedButton.icon(
             onPressed: () => _openNotes(context),
             icon: const Icon(Icons.sticky_note_2_outlined, size: 18),
@@ -207,11 +295,62 @@ class LessonPage extends StatelessWidget {
   }
 }
 
+/// The sitting length the split aims for, written once so the copy and the
+/// split can never drift apart.
+final sessionMinutesLabel = '${Lesson.sessionTarget} دقيقة';
+
+String _minutesOf(LessonSession session) {
+  final seconds = session.videos.fold(0, (sum, video) => sum + video.seconds);
+  return '${(seconds / 60).round()} دقيقة';
+}
+
+/// The sittings of a long lesson, as chips he can jump between.
+class _SessionStrip extends StatelessWidget {
+  const _SessionStrip({
+    required this.sessions,
+    required this.current,
+    required this.isDone,
+    required this.onPick,
+  });
+
+  final List<LessonSession> sessions;
+  final int current;
+  final bool Function(int) isDone;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final session in sessions)
+          MasarButton(
+            'الحصة ${session.index + 1}',
+            icon: isDone(session.index) ? Icons.check_rounded : null,
+            small: true,
+            kind: session.index == current
+                ? ButtonKind.primary
+                : ButtonKind.ghost,
+            onPressed: () => onPick(session.index),
+          ),
+      ],
+    );
+  }
+}
+
 class _VideoPanel extends StatelessWidget {
-  const _VideoPanel({required this.video, required this.primary});
+  const _VideoPanel({
+    required this.video,
+    required this.primary,
+    required this.watched,
+    required this.onToggle,
+  });
 
   final Video video;
   final bool primary;
+  final bool watched;
+  final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -233,7 +372,7 @@ class _VideoPanel extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
-                  Icons.play_arrow_rounded,
+                  watched ? Icons.check_rounded : Icons.play_arrow_rounded,
                   size: 22,
                   color: primary ? m.onAccent : m.accent,
                 ),
@@ -265,6 +404,10 @@ class _VideoPanel extends StatelessWidget {
                           video.length,
                           style: TextStyle(fontSize: 11.5, color: m.faint),
                         ),
+                        if (watched) ...[
+                          const SizedBox(width: 6),
+                          const Pill('شفت الفيديو', tone: Tone.done, dense: true),
+                        ],
                       ],
                     ),
                   ],
@@ -281,6 +424,16 @@ class _VideoPanel extends StatelessWidget {
                 small: true,
                 kind: primary ? ButtonKind.primary : ButtonKind.ghost,
                 onPressed: () => openVideo(context, video.url),
+              ),
+              const SizedBox(width: 8),
+              MasarButton(
+                watched ? 'شيل علامة المشاهدة' : 'علّم إنك شفته',
+                icon: watched
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                small: true,
+                kind: watched ? ButtonKind.quiet : ButtonKind.ghost,
+                onPressed: onToggle,
               ),
             ],
           ),

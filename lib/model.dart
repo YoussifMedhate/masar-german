@@ -139,6 +139,26 @@ class Note {
   final List<String> lines;
 }
 
+/// One sitting of a long lesson. A lesson whose video, notes and words run
+/// past about 25 minutes is cut into sessions in the order the page shows
+/// them, so he can stop after a sitting and pick up where he left off. Ids
+/// never change: a session is a view over the lesson, not a new lesson.
+class LessonSession {
+  const LessonSession({
+    required this.index,
+    required this.videos,
+    required this.notes,
+    required this.words,
+  });
+
+  final int index;
+  final List<Video> videos;
+  final List<Note> notes;
+  final List<Word> words;
+
+  bool get isEmpty => videos.isEmpty && notes.isEmpty && words.isEmpty;
+}
+
 class Lesson {
   const Lesson({
     required this.id,
@@ -185,6 +205,65 @@ class Lesson {
   int get seconds => videos.fold(0, (sum, v) => sum + v.seconds);
 
   String get length => '${(seconds / 60).round()} دقيقة';
+
+  /// How long the lesson really takes: the video, plus a minute for each note
+  /// and a third of a minute for each word.
+  int get studyMinutes =>
+      (seconds / 60).round() + notes.length + (words.length / 3).round();
+
+  /// The length of one sitting the split aims for.
+  static const sessionTarget = 25;
+
+  /// The lesson cut into ~25-minute sittings. A lesson that fits in one
+  /// sitting is one session, which is exactly what it was before the split.
+  List<LessonSession> get sessions {
+    if (studyMinutes <= sessionTarget) {
+      return [
+        LessonSession(index: 0, videos: videos, notes: notes, words: words),
+      ];
+    }
+    final parts = <List<Object>>[];
+    var current = <Object>[];
+    var used = 0.0;
+    void add(Object item, double cost) {
+      if (current.isNotEmpty && used + cost > sessionTarget) {
+        parts.add(current);
+        current = <Object>[];
+        used = 0;
+      }
+      current.add(item);
+      used += cost;
+    }
+
+    for (final video in videos) {
+      add(video, video.seconds / 60);
+    }
+    for (final note in notes) {
+      add(note, 1);
+    }
+    for (final word in words) {
+      add(word, 1 / 3);
+    }
+    if (current.isNotEmpty) parts.add(current);
+    return [
+      for (var i = 0; i < parts.length; i++)
+        LessonSession(
+          index: i,
+          videos: [for (final v in parts[i]) if (v is Video) v],
+          notes: [for (final n in parts[i]) if (n is Note) n],
+          words: [for (final w in parts[i]) if (w is Word) w],
+        ),
+    ];
+  }
+
+  /// The sitting he should open: the first one he has not finished.
+  int firstOpenSession(Set<String> doneSessions) {
+    final all = sessions;
+    for (final session in all) {
+      if (!doneSessions.contains('$id|${session.index}')) return session.index;
+    }
+    return all.last.index;
+  }
 }
 
 /// A run of lessons with one can-do goal, ending in a checkpoint. Units are an
