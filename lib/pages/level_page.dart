@@ -25,11 +25,19 @@ class LevelPage extends StatelessWidget {
     final next = store.nextLesson(content) ??
         (done == 0 ? placed : null);
     final progress = content.isEmpty ? 0.0 : done / content.length;
+
+    // One flat list of unit headers and their lessons, so the path reads as
+    // units with a can-do goal instead of an endless lesson list.
+    final rows = <Object>[];
+    for (final unit in level.units) {
+      rows.add(unit);
+      rows.addAll(level.lessonsOf(unit));
+    }
     return Scaffold(
       appBar: masarBar(),
       body: ListView.builder(
         padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 28),
-        itemCount: level.lessons.length + 2,
+        itemCount: rows.length + 2,
         itemBuilder: (context, index) {
           if (index == 0) {
             return Column(
@@ -171,7 +179,7 @@ class LevelPage extends StatelessWidget {
               ],
             );
           }
-          if (index == level.lessons.length + 1) {
+          if (index == rows.length + 1) {
             return Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Panel(
@@ -194,14 +202,56 @@ class LevelPage extends StatelessWidget {
               ),
             );
           }
-          final lesson = level.lessons[index - 1];
+          final row = rows[index - 1];
+          if (row is Unit) {
+            final inUnit = level.lessonsOf(row);
+            final unitDone = store.doneCount(inUnit);
+            return Padding(
+              padding: const EdgeInsets.only(top: 10, bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: MixedText(
+                          row.title,
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w800,
+                            color: m.inkColor,
+                          ),
+                        ),
+                      ),
+                      Num(
+                        '$unitDone/${inUnit.length}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: m.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  MixedText(
+                    'أقدر أعمل: ${row.canDo}',
+                    style: TextStyle(fontSize: 11.5, height: 1.6, color: m.muted),
+                  ),
+                ],
+              ),
+            );
+          }
+          final lesson = row as Lesson;
+          final position = rows.indexOf(lesson);
+          final previous = position >= 2 ? rows[position - 1] : null;
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: _LessonTile(
               store: store,
               lesson: lesson,
               isNext: next?.id == lesson.id,
-              previousTitle: index >= 2 ? level.lessons[index - 2].title : null,
+              previousTitle: previous is Lesson ? previous.title : null,
             ),
           );
         },
