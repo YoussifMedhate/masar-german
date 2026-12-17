@@ -12,3 +12,7 @@ android/key.properties
 *.jks
 *.keystore
 test/failures/
+
+# Python caches from the PDF tooling.
+__pycache__/
+*.pyc

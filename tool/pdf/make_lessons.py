@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import exercises  # noqa: E402
 import bank_a1  # noqa: E402
 import bank_a2  # noqa: E402
+import bank_b1  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT = ROOT / "assets" / "content"
@@ -334,7 +335,7 @@ def exercises_html(level_name: str, index: int, lesson: dict | None = None) -> s
     """The exercises and their answers for one lesson."""
     level = exercises.load(level_name)
     words, _derived = exercises.lesson_exercises(level, index)
-    banks = {"a1": bank_a1, "a2": bank_a2}
+    banks = {"a1": bank_a1, "a2": bank_a2, "b1": bank_b1}
     bank = banks.get(level_name)
     grammar = bank_items(lesson or level.lessons[index], bank) if bank else _derived
     if not words and not grammar:
