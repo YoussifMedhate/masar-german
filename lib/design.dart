@@ -908,7 +908,12 @@ class IpaLine extends StatelessWidget {
     return Text(
       isoLabel(value),
       textAlign: align,
-      style: TextStyle(fontSize: 11, height: 1.5, color: context.c.faint),
+      style: TextStyle(
+        fontSize: 11,
+        height: 1.5,
+        fontFamily: 'IpaSans',
+        color: context.c.faint,
+      ),
     );
   }
 }

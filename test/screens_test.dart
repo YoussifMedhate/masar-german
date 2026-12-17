@@ -32,6 +32,17 @@ Future<void> loadFonts() async {
   }
   await loader.load();
 
+  // The IPA line uses its own subset font, so the screenshots need it too.
+  final ipaLoader = FontLoader('IpaSans');
+  ipaLoader.addFont(
+    Future.value(
+      ByteData.view(
+        (await File('assets/fonts/IpaSans.ttf').readAsBytes()).buffer,
+      ),
+    ),
+  );
+  await ipaLoader.load();
+
   // Material icons are not in the test bundle; without this every icon in a
   // screenshot comes out as an empty square.
   final root = Platform.environment['FLUTTER_ROOT'] ??
@@ -209,6 +220,9 @@ void main() {
     await tester.drag(scrollable, const Offset(0, -1200));
     await tester.pumpAndSettle();
     await shoot(tester, '22_long_lesson_sitting_done');
+    await tester.drag(find.byType(ListView), const Offset(0, -2600));
+    await tester.pumpAndSettle();
+    await shoot(tester, '29_words_ipa');
   });
 
   testWidgets('levels and the A1 path', (tester) async {

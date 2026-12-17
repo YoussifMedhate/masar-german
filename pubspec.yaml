@@ -31,6 +31,11 @@ flutter:
           weight: 400
         - asset: assets/fonts/Cairo-Bold.ttf
           weight: 700
+    # Only the IPA characters the content uses, so the pronunciation line has
+    # glyphs the Arabic font does not carry. Subset of DejaVu Sans, 28 KB.
+    - family: IpaSans
+      fonts:
+        - asset: assets/fonts/IpaSans.ttf
   assets:
     - assets/fonts/OFL-Cairo.txt
     - assets/content/a1.json
