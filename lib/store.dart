@@ -228,8 +228,9 @@ class Store extends ChangeNotifier {
   /// How soon a word he just missed comes back.
   static const relearnGap = Duration(minutes: 10);
 
-  /// Days between reviews, by stage. Stage 1 is the day after the lesson.
-  static const intervals = [1, 3, 7, 16, 35];
+  /// Days between reviews, by stage. Stage 1 is the day after the lesson, and
+  /// the last stage waits seventy-five days.
+  static const intervals = [1, 3, 7, 16, 35, 75];
 
   final Set<String> doneLessons = {};
 
@@ -256,6 +257,9 @@ class Store extends ChangeNotifier {
   /// The sizes the settings screen offers.
   static const newCardChoices = [5, 10, 15, 20, 30, 40];
   final Map<String, WordState> words = {};
+
+  /// Words he starred to keep close, keyed the same way as [words].
+  final Set<String> favourites = {};
   final Set<String> studyDays = {};
 
   /// His own notes, keyed by lesson id.
@@ -323,6 +327,9 @@ class Store extends ChangeNotifier {
     }
     for (final key in (data['sessions'] as List<Object?>? ?? const [])) {
       if (key is String) doneSessions.add(key);
+    }
+    for (final key in (data['favs'] as List<Object?>? ?? const [])) {
+      if (key is String) favourites.add(key);
     }
     final exam = data['exam'];
     if (exam is Map<String, Object?>) examAttempt = ExamAttempt.fromJson(exam);
@@ -403,6 +410,7 @@ class Store extends ChangeNotifier {
     mistakes.clear();
     words.clear();
     studyDays.clear();
+    favourites.clear();
     notes.clear();
     skills.clear();
     startLessons.clear();
@@ -421,6 +429,7 @@ class Store extends ChangeNotifier {
     'mistakes': [for (final mistake in mistakes) mistake.toJson()],
     'newPerDay': newCardsPerDay,
     if (examAttempt != null) 'exam': examAttempt!.toJson(),
+    'favs': favourites.toList()..sort(),
     'days': studyDays.toList()..sort(),
     'words': {for (final e in words.entries) e.key: e.value.toJson()},
     'notes': notes,
@@ -794,7 +803,9 @@ class Store extends ChangeNotifier {
       state.stage = (state.stage + 1).clamp(1, intervals.length);
     } else {
       state.wrong += 1;
-      state.stage = 0;
+      // A wrong answer drops the card two stages, not to the start: one slip
+      // should not wipe out months of work.
+      state.stage = (state.stage - 2).clamp(0, intervals.length);
     }
     // A wrong answer goes back into a short learning step, so the word comes
     // back in the same sitting rather than tomorrow. FSRS still updates the
@@ -920,6 +931,31 @@ class Store extends ChangeNotifier {
     });
     return found.length > limit ? found.sublist(0, limit) : found;
   }
+  /// Starred words, in lesson order, with the schedule state they already have.
+  List<DueWord> favouriteWords() {
+    final out = <DueWord>[];
+    for (final lesson in reviewLessons) {
+      for (final word in lesson.words) {
+        final key = wordKey(word);
+        if (favourites.contains(key)) {
+          out.add(DueWord(lesson, word, words[key] ?? WordState()));
+        }
+      }
+    }
+    return out;
+  }
+
+  bool isFavourite(Word word) => favourites.contains(wordKey(word));
+
+  int get favouriteCount => favourites.length;
+
+  Future<void> toggleFavourite(Word word) async {
+    final key = wordKey(word);
+    if (!favourites.remove(key)) favourites.add(key);
+    await save();
+    notifyListeners();
+  }
+
 
   int get trackedWords => words.length;
 

@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../design.dart';
 import '../notifications.dart';
 import '../store.dart';
+import 'favourites_page.dart';
 import 'lesson_page.dart';
 import 'search_page.dart';
+import 'stats_page.dart';
 import 'weak_words_page.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -320,6 +322,36 @@ class SettingsPage extends StatelessWidget {
                       ? 'كلماتي الضعيفة'
                       : 'كلماتي الضعيفة (${store.weakWords().length})',
                 ),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(42),
+                ),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => FavouritesPage(store),
+                  ),
+                ),
+                icon: const Icon(Icons.star_outline_rounded, size: 18),
+                label: Text(
+                  store.favouriteCount == 0
+                      ? 'المفضلة'
+                      : 'المفضلة (${store.favouriteCount})',
+                ),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(42),
+                ),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => StatsPage(store),
+                  ),
+                ),
+                icon: const Icon(Icons.bar_chart_rounded, size: 18),
+                label: const Text('إحصائياتي'),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(42),
                 ),

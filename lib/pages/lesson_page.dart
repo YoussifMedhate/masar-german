@@ -192,7 +192,7 @@ class _LessonPageState extends State<LessonPage> {
             ),
             const SizedBox(height: 10),
             for (final word in current.words) ...[
-              _WordRow(word: word),
+              _WordRow(word: word, store: widget.store),
               const SizedBox(height: 6),
             ],
             const SizedBox(height: 16),
@@ -498,9 +498,10 @@ class _NotePanel extends StatelessWidget {
 }
 
 class _WordRow extends StatelessWidget {
-  const _WordRow({required this.word});
+  const _WordRow({required this.word, required this.store});
 
   final Word word;
+  final Store store;
 
   @override
   Widget build(BuildContext context) {
@@ -536,6 +537,20 @@ class _WordRow extends StatelessWidget {
                 ),
               ),
               SpeakButton(word.de),
+              IconButton(
+                onPressed: () => store.toggleFavourite(word),
+                tooltip: store.isFavourite(word)
+                    ? 'شيلها من المفضلة'
+                    : 'ضيفها للمفضلة',
+                visualDensity: VisualDensity.compact,
+                iconSize: 19,
+                icon: Icon(
+                  store.isFavourite(word)
+                      ? Icons.star_rounded
+                      : Icons.star_outline_rounded,
+                  color: store.isFavourite(word) ? m.accent : m.muted,
+                ),
+              ),
             ],
           ),
           if ((word.ipa ?? '').isNotEmpty) ...[

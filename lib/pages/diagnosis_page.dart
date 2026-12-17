@@ -33,7 +33,7 @@ class DiagnosisPage extends StatelessWidget {
             'تحليل الأخطاء',
             line: total == 0
                 ? 'لسه مفيش أخطاء مسجلة. أول ما تغلط في كلمة، بتتسجل هنا.'
-                : 'التحليل من $total غلطة مسجلة، مش من تقدير.',
+                : 'التحليل من ${counted(total, one: 'غلطة واحدة', two: 'غلطتين', few: 'غلطات', many: 'غلطة')} مسجلة، مش من تقدير.',
             eyebrow: 'الدروس والقواعد اللي بتتعبك',
           ),
           const SizedBox(height: 14),
@@ -61,7 +61,7 @@ class DiagnosisPage extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'الدرس ${entry.lesson.number} · ${entry.count} غلطة',
+                            'الدرس ${entry.lesson.number} · ${counted(entry.count, one: 'غلطة واحدة', two: 'غلطتين', few: 'غلطات', many: 'غلطة')}',
                             style: TextStyle(fontSize: 11.5, color: m.muted),
                           ),
                         ],

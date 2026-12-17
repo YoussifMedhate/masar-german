@@ -7,7 +7,7 @@ String str(Object? raw) => raw is String ? raw : '';
 
 /// The version the About panel shows. A test compares it with pubspec.yaml, so
 /// it cannot drift behind the build the way "الإصدار 1.3.0" did.
-const appVersion = '1.13.0';
+const appVersion = '1.14.0';
 
 const _isoStart = '\u2066';
 const _isoEnd = '\u2069';
@@ -891,6 +891,24 @@ class Brand extends StatelessWidget {
 /// bidi algorithm reorders it (2026-12-04 becomes 04-12-2026), so every date the
 /// app prints goes through here, matching the desktop's own format.
 String isoLabel(Object? value) => '\u2066${str(value)}\u2069';
+
+/// An Arabic counted noun. Arabic changes the noun with the number: one, two,
+/// three to ten, and eleven and up each take a different form, so every count
+/// the app prints in words goes through here instead of pasting "غلطة" after
+/// any number.
+String counted(
+  int n, {
+  required String one,
+  required String two,
+  required String few,
+  required String many,
+}) {
+  if (n == 1) return one;
+  if (n == 2) return two;
+  final rest = n % 100;
+  if (rest >= 3 && rest <= 10) return '$n $few';
+  return '$n $many';
+}
 
 /// The pronunciation under a German word: small, muted, and isolated
 /// left-to-right so brackets and stress marks cannot jump position inside the
