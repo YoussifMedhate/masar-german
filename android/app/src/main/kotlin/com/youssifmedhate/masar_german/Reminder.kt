@@ -64,6 +64,14 @@ object Reminder {
             true
         }
 
+    /// Saves a new time. If the reminder is on, the alarm moves to it at once;
+    /// if it is off, the time is kept for when he turns it on. Either way the
+    /// choice survives a reboot, because the boot receiver re-reads it.
+    fun setTime(context: Context, hour: Int, minute: Int) {
+        prefs(context).edit().putInt("hour", hour).putInt("minute", minute).apply()
+        if (enabled(context)) apply(context)
+    }
+
     fun enable(context: Context, hour: Int, minute: Int): String {
         prefs(context).edit().putBoolean("enabled", true)
             .putInt("hour", hour).putInt("minute", minute).apply()

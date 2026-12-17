@@ -485,6 +485,37 @@ class _ReminderCardState extends State<ReminderCard> {
     if (mounted) setState(() => busy = false);
   }
 
+  /// Changes the reminder time. Saving moves the alarm immediately, and the
+  /// choice is kept even while the reminder is off.
+  Future<void> _pickTime(ReminderStatus state) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: state.hour, minute: state.minute),
+      helpText: 'اختار ميعاد التذكير',
+      cancelText: 'إلغاء',
+      confirmText: 'احفظ',
+      // Latin digits and a 24-hour dial, so the picker agrees with the time
+      // shown on the card and everywhere else in the app. The labels stay
+      // Arabic.
+      builder: (context, child) => Localizations.override(
+        context: context,
+        locale: const Locale('en'),
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+          child: child ?? const SizedBox.shrink(),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    await _run(() async {
+      await Reminders.setTime(hour: picked.hour, minute: picked.minute);
+    });
+    if (mounted) toast(context, 'التذكير بقى الساعة ${_label(picked)}.');
+  }
+
+  String _label(TimeOfDay time) =>
+      '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+
   Future<void> _toggle(bool on) async {
     await _run(() async {
       if (!on) {
@@ -532,12 +563,23 @@ class _ReminderCardState extends State<ReminderCard> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  'تذكير يومي الساعة ${state.timeLabel}',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: m.inkColor,
+                child: InkWell(
+                  onTap: busy ? null : () => _pickTime(state),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'تذكير يومي الساعة ${state.timeLabel}',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: m.inkColor,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(Icons.edit_outlined, size: 15, color: m.accent),
+                    ],
                   ),
                 ),
               ),

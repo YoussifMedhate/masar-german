@@ -160,6 +160,49 @@ void main() {
     await shoot(tester, '27_tasks_writing_model');
   });
 
+  testWidgets('the reminder time is his to change', (tester) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('masar/notifications'), (
+          call,
+        ) async {
+          if (call.method == 'status') {
+            return <String, Object?>{
+              'enabled': true,
+              'mode': 'exact',
+              'hour': 7,
+              'minute': 30,
+              'permission': true,
+              'exact': true,
+              'battery': true,
+              'sdk': 33,
+            };
+          }
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('masar/notifications'),
+            null,
+          ),
+    );
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    await start(tester, HomeShell(store));
+    await tester.tap(navItem('الإعدادات'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -160));
+    await tester.pumpAndSettle();
+    await shoot(tester, '31_reminder_time');
+    await tester.tap(find.text('تذكير يومي الساعة 07:30'));
+    await tester.pumpAndSettle();
+    await shoot(tester, '32_reminder_picker');
+  });
+
   testWidgets('settings reminder card with a real phone state', (tester) async {
     // The test harness has no Android bridge, so the notification channel is
     // answered here with the state a phone reports when notifications are

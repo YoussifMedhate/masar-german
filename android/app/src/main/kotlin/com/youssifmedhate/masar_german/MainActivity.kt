@@ -79,6 +79,12 @@ class MainActivity : FlutterActivity() {
                         val minute = call.argument<Int>("minute") ?: 0
                         result.success(Reminder.enable(this, hour, minute))
                     }
+                    "setTime" -> {
+                        val hour = call.argument<Int>("hour") ?: 20
+                        val minute = call.argument<Int>("minute") ?: 0
+                        Reminder.setTime(this, hour, minute)
+                        result.success(Reminder.mode(this))
+                    }
                     "disable" -> {
                         Reminder.disable(this)
                         result.success("off")

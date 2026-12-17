@@ -90,6 +90,20 @@ class Reminders {
     }
   }
 
+  /// Saves a new time and moves the alarm to it right away when the reminder
+  /// is on. Returns the mode the phone is using afterwards.
+  static Future<String> setTime({required int hour, required int minute}) async {
+    try {
+      final mode = await _channel.invokeMethod<String>('setTime', {
+        'hour': hour,
+        'minute': minute,
+      });
+      return mode ?? 'off';
+    } catch (_) {
+      return 'off';
+    }
+  }
+
   static Future<void> disable() async {
     try {
       await _channel.invokeMethod<String>('disable');
