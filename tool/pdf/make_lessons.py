@@ -160,6 +160,8 @@ td .ex .ar {{ color: #6b7a73; font-size: 9pt; }}
 .ex-item {{ font-size: 9.6pt; margin-bottom: 1.4mm; page-break-inside: avoid; }}
 .ex-num {{ color: #6b7a73; }}
 .ex-label {{ color: #1f6f4f; font-size: 9pt; }}
+.ex-op {{ font-weight: 700; color: #1f6f4f; font-size: 9.4pt; }}
+.gap {{ unicode-bidi: isolate; }}
 .ex-short {{ color: #8a6a3a; font-size: 9pt; }}
 .block {{
   display: inline-block;
@@ -293,10 +295,23 @@ def exercises_html(level_name: str, index: int, lesson: dict | None = None) -> s
     if not words and not grammar:
         return ""
 
+    #: Every item that is not a plain gap fill starts with its operation, so
+    #: the reader never has to guess what to do with it.
+    OPERATIONS = {"ترتيب": "رتّب:", "ترجمة": "ترجم:", "اختيار": "اختار:"}
+
     def render(item) -> str:
-        label = f"<span class='ex-label'>{item.label}</span> " if item.label else ""
-        body = f"<span class='block'>{item.prompt}</span>" if item.ltr else item.prompt
-        return f"{label}{body}"
+        operation = OPERATIONS.get(item.kind, "")
+        label = f"<span class='ex-label'>{item.label}</span>" if item.label else ""
+        prompt = item.prompt
+        # A gap at the start of a line is a neutral run: without an RTL mark
+        # the bidi algorithm pushes it to the far end of the line.
+        if prompt.startswith("_____"):
+            prompt = "\u200f" + prompt
+        prompt = prompt.replace("_____", "<span class='gap'>_____</span>")
+        body = f"<span class='block'>{prompt}</span>" if item.ltr else prompt
+        head = f"<span class='ex-op'>{operation}</span> " if operation else ""
+        tail = f" {label}" if label else ""
+        return f"{head}{body}{tail}"
 
     def block(items, heading: str, start: int) -> str:
         real = [item for item in items if item.kind != "نقص"]
