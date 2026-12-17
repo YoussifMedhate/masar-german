@@ -23,7 +23,8 @@ Future<void> loadFonts() async {
     loader.addFont(Future.value(ByteData.view(bytes.buffer)));
   }
   await loader.load();
-  final root = Platform.environment['FLUTTER_ROOT'] ?? '/home/sandbox/flutter';
+  final root = Platform.environment['FLUTTER_ROOT'] ??
+      '${Platform.environment['HOME'] ?? ''}/flutter';
   final icons = File(
     '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
   );

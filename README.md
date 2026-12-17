@@ -57,11 +57,11 @@ test/
 ```bash
 flutter pub get
 flutter test                      # unit + golden screens
-flutter build apk --release --target-platform android-arm64   # 18.6 MB arm64 APK
+flutter build apk --release --target-platform android-arm64   # 19.5 MB arm64 APK
 ```
 
 The release build turns off R8 shrinking (`isMinifyEnabled = false`) and the
-release lint pass because the build box has 1 GB of RAM. The Dart side is still
+release lint pass because the build box has about 2 GB of RAM. The Dart side is still
 AOT compiled and tree shaken.
 
 ## Adding a level
@@ -83,9 +83,9 @@ read the file.
 
 1. **Standalone app** named «مسار ألماني», not a track inside Masar.
 2. **Videos open in the YouTube app** rather than an embedded player. Nothing to
-   break offline, and his watch history and subtitles work as usual.
-3. **A1 is 42 lessons now, the whole playlist.** The other levels are shown as «قريب» rather than
-   faked.
+   break offline, and your watch history and subtitles work as usual.
+3. **A1 is 42 lessons, the whole playlist.** A2 and B1 are loaded from their own files,
+   so the picker shows all three with real counts.
 4. **Words are seeded from the recall check**: right answers come back after a
    day, missed ones come back the same day.
 5. **The first review is the recall check itself**, so a lesson always ends with

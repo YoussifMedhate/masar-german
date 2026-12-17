@@ -25,7 +25,8 @@ Future<void> loadFonts() async {
 
   // Material icons are not in the test bundle; without this every icon in a
   // screenshot comes out as an empty square.
-  final root = Platform.environment['FLUTTER_ROOT'] ?? '/home/sandbox/flutter';
+  final root = Platform.environment['FLUTTER_ROOT'] ??
+      '${Platform.environment['HOME'] ?? ''}/flutter';
   final icons = File(
     '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
   );
