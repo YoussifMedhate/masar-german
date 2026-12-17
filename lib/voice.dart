@@ -1,19 +1,22 @@
 import 'dart:io';
 
-import 'package:just_audio/just_audio.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 /// Records his voice and plays it back, for the speaking task. Everything here
 /// can fail on a device that refuses the microphone, so each step reports a
 /// plain result instead of throwing into the UI.
+///
+/// Playback goes through the app's own small native player (`masar/player`),
+/// which uses Android's MediaPlayer, so no media library ships with the app.
 class VoiceRecorder {
   VoiceRecorder();
 
+  static const MethodChannel _player = MethodChannel('masar/player');
+
   final AudioRecorder _recorder = AudioRecorder();
-  final AudioPlayer _player = AudioPlayer();
   String? lastPath;
-  bool _playing = false;
 
   /// True when the microphone is available and allowed.
   Future<bool> get canRecord async {
@@ -57,27 +60,19 @@ class VoiceRecorder {
     final path = lastPath;
     if (path == null || !File(path).existsSync()) return false;
     try {
-      await _player.stop();
-      await _player.setFilePath(path);
-      _playing = true;
-      await _player.play();
-      _playing = false;
-      return true;
+      final played = await _player.invokeMethod<bool>('play', {'path': path});
+      return played ?? false;
     } catch (_) {
-      _playing = false;
       return false;
     }
   }
 
-  bool get isPlaying => _playing;
-
   Future<void> stopPlayback() async {
     try {
-      await _player.stop();
+      await _player.invokeMethod<bool>('stop');
     } catch (_) {
       // Nothing to stop.
     }
-    _playing = false;
   }
 
   Future<void> dispose() async {
@@ -86,10 +81,6 @@ class VoiceRecorder {
     } catch (_) {
       // Already gone.
     }
-    try {
-      await _player.dispose();
-    } catch (_) {
-      // Already gone.
-    }
+    await stopPlayback();
   }
 }
