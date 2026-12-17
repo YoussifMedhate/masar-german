@@ -1,10 +1,13 @@
 package com.youssifmedhate.masar_german
 
 import android.content.ContentValues
+import android.content.Intent
 import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -17,6 +20,11 @@ import java.io.File
  */
 class MainActivity : FlutterActivity() {
     private var player: MediaPlayer? = null
+    private var notificationChannel: MethodChannel? = null
+    private var pendingPermission: MethodChannel.Result? = null
+
+    /** What a notification tap asked the app to open, handed to Dart once. */
+    private var launchTarget: String? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -56,6 +64,68 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "masar/notifications")
+            .also { notificationChannel = it }
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "status" -> result.success(status())
+                    "takeTarget" -> {
+                        val target = launchTarget
+                        launchTarget = null
+                        result.success(target)
+                    }
+                    "enable" -> {
+                        val hour = call.argument<Int>("hour") ?: 20
+                        val minute = call.argument<Int>("minute") ?: 0
+                        result.success(Reminder.enable(this, hour, minute))
+                    }
+                    "disable" -> {
+                        Reminder.disable(this)
+                        result.success("off")
+                    }
+                    "fireNow" -> {
+                        Reminder.show(this)
+                        result.success(true)
+                    }
+                    "requestPermission" -> askForNotifications(result)
+                    "requestExact" -> {
+                        if (Build.VERSION.SDK_INT >= 31) {
+                            try {
+                                startActivity(
+                                    Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                                        .setData(Uri.parse("package:$packageName"))
+                                )
+                            } catch (_: Exception) {
+                            }
+                        }
+                        result.success(true)
+                    }
+                    "requestBattery" -> {
+                        if (Build.VERSION.SDK_INT >= 23) {
+                            try {
+                                startActivity(
+                                    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                                        .setData(Uri.parse("package:$packageName"))
+                                )
+                            } catch (_: Exception) {
+                            }
+                        }
+                        result.success(true)
+                    }
+                    "openSettings" -> {
+                        try {
+                            startActivity(
+                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                            )
+                        } catch (_: Exception) {
+                        }
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "masar/files")
             .setMethodCallHandler { call, result ->
                 if (call.method != "saveProgress") {
@@ -74,6 +144,61 @@ class MainActivity : FlutterActivity() {
                     result.error("save_failed", error.message, null)
                 }
             }
+    }
+
+    /** The reminder's real state, so the settings screen never guesses. */
+    private fun status(): Map<String, Any> = mapOf(
+        "enabled" to Reminder.enabled(this),
+        "mode" to Reminder.mode(this),
+        "hour" to Reminder.hour(this),
+        "minute" to Reminder.minute(this),
+        "permission" to Reminder.canPost(this),
+        "exact" to Reminder.canExact(this),
+        "battery" to Reminder.ignoringBattery(this),
+        "sdk" to Build.VERSION.SDK_INT,
+    )
+
+    private fun askForNotifications(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < 33 || Reminder.canPost(this)) {
+            result.success(Reminder.canPost(this))
+            return
+        }
+        if (pendingPermission != null) {
+            result.success(false)
+            return
+        }
+        pendingPermission = result
+        requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 9001)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != 9001) return
+        val granted = Reminder.canPost(this)
+        pendingPermission?.success(granted)
+        pendingPermission = null
+        if (granted && Reminder.enabled(this)) Reminder.apply(this)
+    }
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        readTarget(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        readTarget(intent)
+        notificationChannel?.invokeMethod("openTarget", launchTarget)
+    }
+
+    private fun readTarget(intent: Intent?) {
+        val target = intent?.getStringExtra("masar_target")
+        if (target != null) launchTarget = target
     }
 
     /** Saves [text] into the phone's Downloads folder and returns where it went. */

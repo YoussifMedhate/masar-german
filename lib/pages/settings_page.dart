@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design.dart';
+import '../notifications.dart';
 import '../store.dart';
 import 'lesson_page.dart';
 import 'search_page.dart';
@@ -226,26 +227,12 @@ class SettingsPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-        const SectionHead('تذكير المراجعة', caption: 'جوه التطبيق'),
-        const SizedBox(height: 10),
-        Panel(
-          child: Row(
-            children: [
-              Icon(Icons.notifications_none_rounded, size: 19, color: m.muted),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'التذكير موجود جوه التطبيق: بطاقة في الصفحة الرئيسية بعدد الكلمات المستحقة، وأول خطوة في «خطة النهاردة». إشعارات النظام مش متاحة في النسخة دي.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.7,
-                    color: m.muted,
-                  ),
-                ),
-              ),
-            ],
-          ),
+        const SectionHead(
+          'تذكير المراجعة',
+          caption: 'إشعار من أندرويد، بيوصل والتطبيق مقفول',
         ),
+        const SizedBox(height: 10),
+        const ReminderCard(),
         const SizedBox(height: 18),
         const SectionHead('تقدمك'),
         const SizedBox(height: 10),
@@ -460,6 +447,206 @@ class SettingsPage extends StatelessWidget {
               color: m.inkColor,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The daily reminder, as a real Android notification. Everything on the card
+/// is read back from the phone, so it never claims a mode the phone refused.
+class ReminderCard extends StatefulWidget {
+  const ReminderCard({super.key});
+
+  @override
+  State<ReminderCard> createState() => _ReminderCardState();
+}
+
+class _ReminderCardState extends State<ReminderCard> {
+  ReminderStatus? status;
+  bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final next = await Reminders.status();
+    if (mounted) setState(() => status = next);
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (busy) return;
+    setState(() => busy = true);
+    await action();
+    await _load();
+    if (mounted) setState(() => busy = false);
+  }
+
+  Future<void> _toggle(bool on) async {
+    await _run(() async {
+      if (!on) {
+        await Reminders.disable();
+        return;
+      }
+      final allowed = await Reminders.requestPermission();
+      if (!mounted) return;
+      if (!allowed) {
+        toast(context, 'من غير إذن الإشعارات مفيش تذكير هيوصل. اسمح بيه من هنا.');
+        return;
+      }
+      await Reminders.enable();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = context.c;
+    final state = status;
+    if (state == null) {
+      return const Panel(child: Text('بنجهّز التذكير…'));
+    }
+    if (!state.available) {
+      return Panel(
+        child: Text(
+          'الإشعارات مش متاحة على النسخة دي من التطبيق. التذكير الجوهري شغال: بطاقة في الرئيسية بعدد الكلمات المستحقة، وأول خطوة في «خطة النهاردة».',
+          style: TextStyle(fontSize: 12, height: 1.7, color: m.muted),
+        ),
+      );
+    }
+    final mode = state.mode;
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                state.enabled
+                    ? Icons.notifications_active_rounded
+                    : Icons.notifications_none_rounded,
+                size: 19,
+                color: state.enabled ? m.accent : m.muted,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'تذكير يومي الساعة ${state.timeLabel}',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: m.inkColor,
+                  ),
+                ),
+              ),
+              Switch(value: state.enabled, onChanged: busy ? null : _toggle),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            !state.enabled
+                ? 'شغّله وهيوصل إشعار من أندرويد حتى لو التطبيق مقفول.'
+                : mode == 'exact'
+                ? 'شغال دلوقتي بنظام: دقيق — الإشعار بيوصل في ميعاده.'
+                : 'شغال دلوقتي بنظام: تقريبي — أندرويد ممكن يأخّر الإشعار شوية، لأنه مش مسموح بتوقيت دقيق على الجهاز ده.',
+            style: TextStyle(fontSize: 12, height: 1.7, color: m.muted),
+          ),
+          const SizedBox(height: 10),
+          _ReminderLine(
+            label: 'إذن الإشعارات',
+            ok: state.permission,
+            okText: 'مسموح',
+            badText: 'مرفوض',
+            action: 'اسمح',
+            onPressed: () => _run(() async {
+              await Reminders.requestPermission();
+            }),
+          ),
+          _ReminderLine(
+            label: 'توقيت دقيق',
+            ok: state.exact,
+            okText: 'مسموح',
+            badText: 'تقريبي بس',
+            action: 'اسمح',
+            onPressed: () => _run(Reminders.requestExact),
+          ),
+          _ReminderLine(
+            label: 'استثناء من توفير البطارية',
+            ok: state.battery,
+            okText: 'مستثنى',
+            badText: 'لسه',
+            action: 'اسمح',
+            onPressed: () => _run(Reminders.requestBattery),
+          ),
+          if (state.enabled) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => _run(Reminders.fireNow),
+              icon: const Icon(Icons.notifications_active_outlined, size: 18),
+              label: const Text('جرّب الإشعار دلوقتي'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(42),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'لو الإشعار مش بيوصل: من إعدادات الموبايل اسمح للتطبيق يشتغل في الخلفية، وشيل عنه توفير البطارية، ولو جهازك شاومي أو هواوي أو سامسونج شوف «Autostart» أو «Sleeping apps» وفعّل التطبيق فيها.',
+              style: TextStyle(fontSize: 11.5, height: 1.7, color: m.faint),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ReminderLine extends StatelessWidget {
+  const _ReminderLine({
+    required this.label,
+    required this.ok,
+    required this.okText,
+    required this.badText,
+    required this.action,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool ok;
+  final String okText;
+  final String badText;
+  final String action;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = context.c;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Icon(
+            ok ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+            size: 16,
+            color: ok ? m.doneFg : m.warn,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(label, style: TextStyle(fontSize: 12.5, color: m.inkColor)),
+          ),
+          Text(
+            ok ? okText : badText,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: ok ? m.doneFg : m.warn,
+            ),
+          ),
+          if (!ok) ...[
+            const SizedBox(width: 6),
+            TextButton(onPressed: onPressed, child: Text(action)),
+          ],
         ],
       ),
     );

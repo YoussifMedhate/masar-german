@@ -6,6 +6,8 @@ import 'model.dart';
 import 'pages/home_page.dart';
 import 'pages/levels_page.dart';
 import 'pages/review_page.dart';
+import 'notifications.dart';
+import 'pages/daily_plan_page.dart';
 import 'pages/settings_page.dart';
 import 'store.dart';
 
@@ -124,6 +126,27 @@ class _HomeShellState extends State<HomeShell> {
   int index = 0;
 
   Store get store => widget.store;
+
+  @override
+  void initState() {
+    super.initState();
+    Reminders.onOpenDailyPlan = _openDailyPlan;
+    Reminders.listen();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openFromNotification());
+  }
+
+  /// A tap on the daily reminder opens the app on the daily plan.
+  Future<void> _openFromNotification() async {
+    final target = await Reminders.takeTarget();
+    if (target == 'daily_plan') _openDailyPlan();
+  }
+
+  void _openDailyPlan() {
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => DailyPlanPage(store)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

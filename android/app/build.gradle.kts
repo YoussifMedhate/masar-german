@@ -29,6 +29,15 @@ android {
         versionName = flutter.versionName
     }
 
+    packaging {
+        jniLibs {
+            // Keep the engine libraries compressed inside the APK and let the
+            // installer unpack them on the phone. It is the pre-2015 default and
+            // it takes about 9 MB off the file he has to download.
+            useLegacyPackaging = true
+        }
+    }
+
     // The release lint pass needs more memory than this build box has, and it
     // is not part of producing the APK.
     lint {
