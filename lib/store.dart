@@ -256,6 +256,12 @@ class Store extends ChangeNotifier {
 
   /// The sizes the settings screen offers.
   static const newCardChoices = [5, 10, 15, 20, 30, 40];
+
+  /// How many cards one review sitting takes. A big backlog comes back in the
+  /// next sitting instead of one endless session.
+  int sessionCap = 60;
+
+  static const sessionCapChoices = [20, 40, 60, 100];
   final Map<String, WordState> words = {};
 
   /// Words he starred to keep close, keyed the same way as [words].
@@ -335,6 +341,8 @@ class Store extends ChangeNotifier {
     if (exam is Map<String, Object?>) examAttempt = ExamAttempt.fromJson(exam);
     final perDay = (data['newPerDay'] as num?)?.toInt();
     if (perDay != null) newCardsPerDay = perDay.clamp(0, 100);
+    final cap = (data['cap'] as num?)?.toInt();
+    if (cap != null) sessionCap = cap.clamp(5, 500);
     for (final entry in (data['mistakes'] as List<Object?>? ?? const [])) {
       if (entry is Map<String, Object?>) mistakes.add(Mistake.fromJson(entry));
     }
@@ -428,6 +436,7 @@ class Store extends ChangeNotifier {
     },
     'mistakes': [for (final mistake in mistakes) mistake.toJson()],
     'newPerDay': newCardsPerDay,
+    'cap': sessionCap,
     if (examAttempt != null) 'exam': examAttempt!.toJson(),
     'favs': favourites.toList()..sort(),
     'days': studyDays.toList()..sort(),
@@ -669,6 +678,12 @@ class Store extends ChangeNotifier {
 
   Future<void> clearExam() async {
     examAttempt = null;
+    await save();
+    notifyListeners();
+  }
+
+  Future<void> setSessionCap(int value) async {
+    sessionCap = value.clamp(5, 500);
     await save();
     notifyListeners();
   }

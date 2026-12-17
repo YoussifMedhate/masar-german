@@ -73,9 +73,10 @@ void main() {
         'sprechen': [7, 10],
       },
     );
-    expect(attempt.right, 44);
-    expect(attempt.asked, 70);
-    expect(attempt.share, closeTo(0.628, 0.001));
+    // Speaking is left out of the total, so 7/10 never lands here.
+    expect(attempt.right, 37);
+    expect(attempt.asked, 60);
+    expect(attempt.share, closeTo(0.617, 0.001));
     expect(attempt.passed, isTrue);
 
     final failed = ExamAttempt(
@@ -111,5 +112,29 @@ void main() {
     // Every logged mistake that names a pattern is counted.
     final named = store.mistakes.where((m) => m.pattern != null).length;
     expect(patterns.fold<int>(0, (sum, p) => sum + p.count), named);
+  });
+
+  test('the speaking section never reaches the total', () {
+    final plan = ExamPlan.forLevel('B1');
+    expect(plan.sections.length, 4);
+    expect(plan.sections.last.id, 'sprechen');
+    expect(plan.sections.last.scored, isFalse);
+    expect(plan.scoredSections.length, 3);
+    expect(plan.speakingTasks, isNotEmpty);
+
+    final attempt = ExamAttempt(
+      levelCode: 'B1',
+      sectionIndex: 4,
+      sectionStartedAt: DateTime(2026, 12, 17, 20),
+      scores: {
+        'lesen': [40, 65],
+        'schreiben': [36, 60],
+        'hoeren': [30, 40],
+        'sprechen': [0, 9],
+      },
+    );
+    expect(attempt.right, 106);
+    expect(attempt.asked, 165);
+    expect(attempt.passed, isTrue);
   });
 }

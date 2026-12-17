@@ -266,6 +266,39 @@ class SettingsPage extends StatelessWidget {
         const ReminderCard(),
         const SizedBox(height: 18),
         const SectionHead(
+          'طول جلسة المراجعة',
+          caption: 'أقصى عدد كروت في الجلسة الواحدة',
+        ),
+        const SizedBox(height: 10),
+        Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final choice in Store.sessionCapChoices)
+                    MasarButton(
+                      '$choice',
+                      small: true,
+                      kind: store.sessionCap == choice
+                          ? ButtonKind.primary
+                          : ButtonKind.ghost,
+                      onPressed: () => store.setSessionCap(choice),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'دلوقتي ${store.sessionCap} كارت في الجلسة. لو المستحق أكتر، الباقي بيستنى في جلسة تانية — مفيش حاجة بتضيع.',
+                style: TextStyle(fontSize: 11.5, height: 1.7, color: m.muted),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        const SectionHead(
           'كلمات جديدة في اليوم',
           caption: 'الحد اللي بيدخل بيه كلام جديد على جدول المراجعة',
         ),

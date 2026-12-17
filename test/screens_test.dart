@@ -199,6 +199,29 @@ void main() {
     await shoot(tester, '34_exam_result');
   });
 
+  testWidgets('exam speaking section is practice, not a score', (tester) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    await store.saveExam(
+      ExamAttempt(
+        levelCode: 'A1',
+        sectionIndex: 3,
+        sectionStartedAt: DateTime(2026, 12, 17, 20),
+        scores: {
+          'lesen': [13, 15],
+          'schreiben': [9, 12],
+          'hoeren': [11, 12],
+        },
+      ),
+    );
+    await start(tester, MockExamPage(store, levelA1));
+    await shoot(tester, '38_exam_speaking');
+  });
+
   testWidgets('error diagnosis', (tester) async {
     final store = Store(
       MemoryStorage(),

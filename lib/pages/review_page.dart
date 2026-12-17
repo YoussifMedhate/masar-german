@@ -17,7 +17,10 @@ class ReviewPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = context.c;
-    final due = store.dueQueue(store.reviewLessons);
+    final dueAll = store.dueQueue(store.reviewLessons);
+    final due = dueAll.length > store.sessionCap
+        ? dueAll.take(store.sessionCap).toList()
+        : dueAll;
     final fresh = store.newQueue(store.reviewLessons);
     final tracked = store.trackedWords;
     final next = store.nextDue(store.reviewLessons);
@@ -27,11 +30,15 @@ class ReviewPage extends StatelessWidget {
         PageHeader(
           'المراجعة',
           line: 'الكلمات بترجعلك قبل ما تنساها',
-          eyebrow: due.isEmpty
+          eyebrow: dueAll.isEmpty
               ? 'مفيش حاجة مستحقة'
-              : due.length == 1
-              ? 'كلمة واحدة مستحقة'
-              : '${due.length} كلمات مستحقة',
+              : counted(
+                  dueAll.length,
+                  one: 'كلمة واحدة مستحقة',
+                  two: 'كلمتين مستحقين',
+                  few: 'كلمات مستحقة',
+                  many: 'كلمة مستحقة',
+                ),
         ),
         const SizedBox(height: 12),
         Panel(

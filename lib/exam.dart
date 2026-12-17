@@ -16,6 +16,10 @@ class ExamSection {
   final int questions;
 
   Duration get limit => Duration(minutes: minutes);
+
+  /// Speaking is practice, never a score: there is no assessor on the phone,
+  /// so a number for it would be invented.
+  bool get scored => id != 'sprechen';
 }
 
 /// The three mocks, one per level. The section lengths are the official Goethe
@@ -77,6 +81,36 @@ class ExamPlan {
       ],
     );
   }
+
+  /// Practice points for the speaking section, following the shape of each
+  /// level's speaking task. They are the app's own prompts, not the official
+  /// item sheets, and nothing here is scored.
+  static const speakingPoints = <String, List<String>>{
+    'A1': [
+      'عرّف نفسك: الاسم، السن، البلد، اللغات اللي بتتكلمها',
+      'قول بتسكن فين وبتحب تعمل إيه في وقتك',
+      'اسأل سؤالين عن الشخص اللي قدامك',
+      'اطلب طلب بسيط بأدب (ممكن…؟ / من فضلك)',
+    ],
+    'A2': [
+      'اتكلم عن نفسك: شغلك أو دراستك، ويومك',
+      'اسأل أسئلة عن موضوع من الكروت وردّ على أسئلة',
+      'اتفقوا مع بعض على حاجة (ميعاد، مكان، هدية)',
+      'اقترح بديل لما حد يرفض اقتراحك',
+    ],
+    'B1': [
+      'اعرض موضوع: مقدمة، إيه رأيك، سبب، مثال، خلاصة',
+      'علّق على رأي مخالف بأدب',
+      'اقترح حل لمشكلة مع شريكك',
+      'اسأل سؤال متابعة واحد على الأقل',
+    ],
+  };
+
+  List<String> get speakingTasks =>
+      speakingPoints[levelCode] ?? speakingPoints['A1']!;
+
+  List<ExamSection> get scoredSections =>
+      [for (final section in sections) if (section.scored) section];
 
   int get totalQuestions =>
       sections.fold(0, (sum, section) => sum + section.questions);
@@ -155,9 +189,19 @@ class ExamAttempt {
 
   bool get isFinished => sectionIndex >= ExamPlan.forLevel(levelCode).sections.length;
 
-  int get right => scores.values.fold(0, (sum, score) => sum + score[0]);
+  /// Only the sections that carry a score count towards the total. Speaking
+  /// is practice, so it never moves this number.
+  Iterable<List<int>> get _scoredScores {
+    final plan = ExamPlan.forLevel(levelCode);
+    final scored = {for (final section in plan.scoredSections) section.id};
+    return scores.entries
+        .where((entry) => scored.contains(entry.key))
+        .map((entry) => entry.value);
+  }
 
-  int get asked => scores.values.fold(0, (sum, score) => sum + score[1]);
+  int get right => _scoredScores.fold(0, (sum, score) => sum + score[0]);
+
+  int get asked => _scoredScores.fold(0, (sum, score) => sum + score[1]);
 
   double get share => asked == 0 ? 0 : right / asked;
 
