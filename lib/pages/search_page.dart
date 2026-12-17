@@ -135,8 +135,16 @@ class _SearchPageState extends State<SearchPage> {
                             style: TextStyle(fontSize: 13, color: m.muted),
                           ),
                         ),
+                        SpeakButton(hit.word.de, size: 16),
                       ],
                     ),
+                    if ((hit.word.ipa ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: IpaLine(hit.word.ipa),
+                      ),
+                    ],
                     if (hit.word.example != null) ...[
                       const SizedBox(height: 4),
                       Directionality(

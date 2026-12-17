@@ -189,8 +189,16 @@ class ThemePage extends StatelessWidget {
                           style: TextStyle(fontSize: 13, color: m.muted),
                         ),
                       ),
+                      SpeakButton(word.de),
                     ],
                   ),
+                  if ((word.ipa ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: IpaLine(word.ipa),
+                    ),
+                  ],
                   if (word.example != null) ...[
                     const SizedBox(height: 4),
                     Directionality(

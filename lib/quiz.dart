@@ -280,9 +280,17 @@ class _QuizRunnerState extends State<QuizRunner> {
                       style: TextStyle(fontSize: 12.5, color: m.muted),
                     ),
                   ),
+                  SpeakButton(question.word.de, size: 16),
                 ],
               ),
             ),
+            if ((question.word.ipa ?? '').isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: IpaLine(question.word.ipa),
+              ),
+            ],
             const SizedBox(height: 6),
           ],
           const SizedBox(height: 12),

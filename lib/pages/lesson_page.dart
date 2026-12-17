@@ -3,7 +3,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../design.dart';
 import '../model.dart';
-import '../speech.dart';
 import '../store.dart';
 import 'practice_page.dart';
 import 'tasks_page.dart';
@@ -536,21 +535,16 @@ class _WordRow extends StatelessWidget {
                   style: TextStyle(fontSize: 13, color: m.muted),
                 ),
               ),
-              IconButton(
-                onPressed: () async {
-                  final spoke = await Speech.say(word.speakable);
-                  if (!spoke && context.mounted) {
-                    toast(context, 'مفيش صوت ألماني على الجهاز ده.');
-                  }
-                },
-                icon: Icon(Icons.volume_up_rounded, size: 18, color: m.accent),
-                tooltip: 'اسمع النطق',
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-              ),
+              SpeakButton(word.de),
             ],
           ),
+          if ((word.ipa ?? '').isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: IpaLine(word.ipa),
+            ),
+          ],
           if (word.example != null) ...[
             const SizedBox(height: 5),
             Directionality(

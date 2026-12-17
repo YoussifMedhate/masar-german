@@ -89,8 +89,16 @@ class WeakWordsPage extends StatelessWidget {
                           tone: Tone.warn,
                           dense: true,
                         ),
+                        SpeakButton(entry.word.de, size: 16),
                       ],
                     ),
+                    if ((entry.word.ipa ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: IpaLine(entry.word.ipa),
+                      ),
+                    ],
                     const SizedBox(height: 4),
                     MixedText(
                       'الدرس ${entry.lesson.number} — ${entry.lesson.title}',

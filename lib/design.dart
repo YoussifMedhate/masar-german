@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'speech.dart';
+
 
 String str(Object? raw) => raw is String ? raw : '';
 
@@ -889,6 +891,51 @@ class Brand extends StatelessWidget {
 /// bidi algorithm reorders it (2026-12-04 becomes 04-12-2026), so every date the
 /// app prints goes through here, matching the desktop's own format.
 String isoLabel(Object? value) => '\u2066${str(value)}\u2069';
+
+/// The pronunciation under a German word: small, muted, and isolated
+/// left-to-right so brackets and stress marks cannot jump position inside the
+/// Arabic layout. Draws nothing at all when the word has no transcription.
+class IpaLine extends StatelessWidget {
+  const IpaLine(this.ipa, {this.align = TextAlign.left, super.key});
+
+  final String? ipa;
+  final TextAlign align;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = (ipa ?? '').trim();
+    if (value.isEmpty) return const SizedBox.shrink();
+    return Text(
+      isoLabel(value),
+      textAlign: align,
+      style: TextStyle(fontSize: 11, height: 1.5, color: context.c.faint),
+    );
+  }
+}
+
+/// Speaks a German word with the phone's own voice, from wherever the word is
+/// shown. Says so plainly when the device has no German voice.
+class SpeakButton extends StatelessWidget {
+  const SpeakButton(this.text, {this.size = 18, super.key});
+
+  final String text;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    onPressed: () async {
+      final spoke = await Speech.say(text);
+      if (!spoke && context.mounted) {
+        toast(context, 'مفيش صوت ألماني على الجهاز ده.');
+      }
+    },
+    icon: Icon(Icons.volume_up_rounded, size: size, color: context.c.accent),
+    tooltip: 'اسمع النطق',
+    visualDensity: VisualDensity.compact,
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+  );
+}
 
 /// A page bar: back arrow, the brand, and whatever actions the page needs.
 PreferredSizeWidget masarBar({List<Widget> actions = const []}) => AppBar(

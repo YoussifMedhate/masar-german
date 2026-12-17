@@ -66,6 +66,7 @@ class Word {
     this.caseName,
     this.forms,
     this.redemittel = const [],
+    this.ipa,
   });
 
   factory Word.fromJson(Map<String, Object?> json) {
@@ -81,6 +82,7 @@ class Word {
       preposition: json['preposition'] as String?,
       caseName: json['case'] as String?,
       forms: json['forms'] as String?,
+      ipa: (json['ipa'] as String?)?.trim(),
       redemittel: [
         for (final phrase in (json['redemittel'] as List<Object?>? ?? const []))
           if (phrase is String && phrase.isNotEmpty) phrase,
@@ -109,6 +111,11 @@ class Word {
 
   /// Up to two ready-made phrases that use the word.
   final List<String> redemittel;
+
+  /// The pronunciation in IPA, taken from a German pronunciation dictionary.
+  /// Null when the dictionary has nothing for this word: nothing is invented
+  /// and no empty line is drawn.
+  final String? ipa;
 
   /// The grammar facts worth showing under the word, already labelled.
   List<String> get details => [
