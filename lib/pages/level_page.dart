@@ -71,7 +71,7 @@ class LevelPage extends StatelessWidget {
                             '${(progress * 100).round()}%',
                             style: TextStyle(
                               fontSize: 13,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: m.accent,
                             ),
                           ),
@@ -109,7 +109,7 @@ class LevelPage extends StatelessWidget {
                               'امتحان المستوى',
                               style: TextStyle(
                                 fontSize: 14.5,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: m.inkColor,
                               ),
                             ),
@@ -218,7 +218,7 @@ class LevelPage extends StatelessWidget {
                           row.title,
                           style: TextStyle(
                             fontSize: 15.5,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: m.inkColor,
                           ),
                         ),
@@ -299,7 +299,7 @@ class _LessonTile extends StatelessWidget {
                     lesson.number,
                     style: TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: m.inkColor,
                     ),
                   ),

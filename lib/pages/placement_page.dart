@@ -47,7 +47,7 @@ class PlacementPage extends StatelessWidget {
                   'نقطة البداية المقترحة: الدرس ${lesson.number} — ${lesson.title}',
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: context.c.accentInk,
                   ),
                 ),

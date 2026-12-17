@@ -271,7 +271,7 @@ ThemeData masarTheme(Brightness brightness) {
     canvasColor: m.canvas,
     splashFactory: InkSparkle.splashFactory,
     textTheme: const TextTheme(
-      displaySmall: TextStyle(fontSize: 30, height: 1.5, fontWeight: FontWeight.w800),
+      displaySmall: TextStyle(fontSize: 30, height: 1.5, fontWeight: FontWeight.w700),
       headlineMedium: TextStyle(fontSize: 24, height: 1.5, fontWeight: FontWeight.w700),
       titleLarge: TextStyle(fontSize: 18, height: 1.65, fontWeight: FontWeight.w700),
       titleMedium: TextStyle(fontSize: 15, height: 1.7, fontWeight: FontWeight.w600),
@@ -290,7 +290,7 @@ ThemeData masarTheme(Brightness brightness) {
       titleTextStyle: TextStyle(
         fontFamily: 'Cairo',
         fontSize: 19,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
         color: m.inkColor,
       ),
     ),
@@ -312,7 +312,7 @@ ThemeData masarTheme(Brightness brightness) {
           fontFamily: 'Cairo',
           fontSize: 11.5,
           fontWeight: states.contains(WidgetState.selected)
-              ? FontWeight.w800
+              ? FontWeight.w700
               : FontWeight.w600,
           color: states.contains(WidgetState.selected) ? m.accentInk : m.muted,
         ),
@@ -469,7 +469,7 @@ class Eyebrow extends StatelessWidget {
     title,
     style: TextStyle(
       fontSize: 11,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w700,
       letterSpacing: .3,
       color: context.c.accent,
     ),
@@ -543,7 +543,7 @@ class PageHeader extends StatelessWidget {
           style: TextStyle(
             fontSize: 23,
             height: 1.5,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: m.inkColor,
           ),
         ),
@@ -650,7 +650,7 @@ class Num extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.left,
       style: style ?? TextStyle(
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
         color: context.c.inkColor,
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
@@ -756,7 +756,7 @@ class EmptyPanel extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: m.inkColor,
               ),
             ),
@@ -860,7 +860,7 @@ class Brand extends StatelessWidget {
         Text(
           'مسار ألماني',
           style: TextStyle(
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             fontSize: compact ? 17 : 21,
             color: m.inkColor,
           ),

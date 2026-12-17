@@ -53,7 +53,7 @@ class _StartupState extends State<Startup> {
                     'مسار ألماني',
                     style: TextStyle(
                       fontSize: 30,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: Colors.white,
                     ),
                   ),

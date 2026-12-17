@@ -306,7 +306,7 @@ class _NotePanel extends StatelessWidget {
             note.title,
             style: TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: m.accentInk,
             ),
           ),

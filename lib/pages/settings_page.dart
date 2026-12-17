@@ -428,7 +428,7 @@ class SettingsPage extends StatelessWidget {
                 total > 0 ? '$value/$total' : '$value',
                 style: TextStyle(
                   fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: m.inkColor,
                 ),
               ),
@@ -459,7 +459,7 @@ class SettingsPage extends StatelessWidget {
             value,
             style: TextStyle(
               fontSize: 13.5,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: m.inkColor,
             ),
           ),

@@ -287,7 +287,7 @@ class _PracticePageState extends State<PracticePage> {
                     correct! ? 'صح' : 'غلط — الصح: ${exercise.answer}',
                     style: TextStyle(
                       fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: correct! ? m.doneFg : m.warn,
                     ),
                   ),

@@ -150,7 +150,7 @@ class _DailyPlanPageState extends State<DailyPlanPage> {
                       '${i + 1}',
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: m.accentInk,
                       ),
                     ),

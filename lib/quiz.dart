@@ -193,7 +193,7 @@ class _QuizRunnerState extends State<QuizRunner> {
                   style: TextStyle(
                     fontSize: question.germanFirst ? 26 : 22,
                     height: 1.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: m.inkColor,
                   ),
                 ),
@@ -417,7 +417,7 @@ class _Feedback extends StatelessWidget {
                   right ? 'صح' : 'غلط — الصح: ${question.correct}',
                   style: TextStyle(
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: right ? m.doneFg : m.warn,
                   ),
                 ),

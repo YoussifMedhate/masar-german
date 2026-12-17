@@ -92,7 +92,7 @@ class _LevelCard extends StatelessWidget {
                   level.title,
                   style: TextStyle(
                     fontSize: 15.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: m.inkColor,
                   ),
                 ),
@@ -115,7 +115,7 @@ class _LevelCard extends StatelessWidget {
                 '$done/${content.length}',
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: m.accent,
                 ),
               ),

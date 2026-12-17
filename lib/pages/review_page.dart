@@ -67,7 +67,7 @@ class ReviewPage extends StatelessWidget {
                               : 'عندك ${due.length} كلمة مستحقة النهاردة',
                           style: TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: m.inkColor,
                           ),
                         ),

@@ -129,7 +129,7 @@ class _Hero extends StatelessWidget {
                   level?.code ?? 'A1',
                   style: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: ink,
                   ),
                 ),
@@ -155,7 +155,7 @@ class _Hero extends StatelessWidget {
                 done,
                 style: const TextStyle(
                   fontSize: 30,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: Colors.white,
                 ),
               ),
@@ -245,7 +245,7 @@ class _ReviewCard extends StatelessWidget {
                   title,
                   style: TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: m.inkColor,
                   ),
                 ),
@@ -332,7 +332,7 @@ class _Stat extends StatelessWidget {
             value,
             style: TextStyle(
               fontSize: 17,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: m.inkColor,
             ),
           ),
@@ -465,7 +465,7 @@ class _Levels extends StatelessWidget {
                   '${(store.progress(level.lessons) * 100).round()}%',
                   style: TextStyle(
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: m.accent,
                   ),
                 ),
