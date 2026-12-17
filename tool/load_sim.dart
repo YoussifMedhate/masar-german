@@ -1,3 +1,4 @@
+// ignore_for_file: avoid_print
 import 'package:masar_german/fsrs.dart';
 
 /// What the review load looks like when a pile of new cards enters the

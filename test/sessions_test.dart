@@ -87,7 +87,7 @@ void main() {
     expect(store.sessionsDoneOf(lesson), 1);
 
     final saved = store.exportJson();
-    expect((jsonDecode(saved) as Map<String, Object?>)['v'], 6);
+    expect((jsonDecode(saved) as Map<String, Object?>)['v'], 7);
 
     final reopened = Store(MemoryStorage(saved), levels: levels);
     await reopened.load();
@@ -126,7 +126,7 @@ void main() {
     expect(store.doneSessions, isEmpty);
     // And the next save writes the new version with empty marks.
     await store.setVideoWatched(lesson.id, lesson.videos.first.id, true);
-    expect((jsonDecode(store.exportJson()) as Map<String, Object?>)['v'], 6);
+    expect((jsonDecode(store.exportJson()) as Map<String, Object?>)['v'], 7);
   });
 
   test('the lesson opens on the first sitting he has not finished', () {

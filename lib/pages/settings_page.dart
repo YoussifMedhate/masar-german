@@ -234,6 +234,39 @@ class SettingsPage extends StatelessWidget {
         const SizedBox(height: 10),
         const ReminderCard(),
         const SizedBox(height: 18),
+        const SectionHead(
+          'كلمات جديدة في اليوم',
+          caption: 'الحد اللي بيدخل بيه كلام جديد على جدول المراجعة',
+        ),
+        const SizedBox(height: 10),
+        Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final choice in Store.newCardChoices)
+                    MasarButton(
+                      '$choice',
+                      small: true,
+                      kind: store.newCardsPerDay == choice
+                          ? ButtonKind.primary
+                          : ButtonKind.ghost,
+                      onPressed: () => store.setNewCardsPerDay(choice),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'دلوقتي ${store.newCardsPerDay} كلمة جديدة في اليوم. الكلمات اللي خلصتها من دروس بتدخل الجدول على القديم، والحد ده للكلام الجديد بس.',
+                style: TextStyle(fontSize: 11.5, height: 1.7, color: m.muted),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
         const SectionHead('تقدمك'),
         const SizedBox(height: 10),
         Panel(

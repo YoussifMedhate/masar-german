@@ -243,6 +243,13 @@ class Store extends ChangeNotifier {
   /// The scheduler every card goes through, and the log of wrong answers.
   final Fsrs fsrs = const Fsrs();
   final List<Mistake> mistakes = [];
+
+  /// How many brand-new words a day may enter the schedule. Dropping a whole
+  /// deck in at once would bury him; fifteen a day keeps a session sane.
+  int newCardsPerDay = 15;
+
+  /// The sizes the settings screen offers.
+  static const newCardChoices = [5, 10, 15, 20, 30, 40];
   final Map<String, WordState> words = {};
   final Set<String> studyDays = {};
 
@@ -280,7 +287,7 @@ class Store extends ChangeNotifier {
 
   /// The one file format this app reads and writes. Bump it only with a
   /// migration; the importer refuses anything newer.
-  static const progressVersion = 6;
+  static const progressVersion = 7;
 
   Future<void> load() async {
     final raw = await _storage.read();
@@ -312,6 +319,8 @@ class Store extends ChangeNotifier {
     for (final key in (data['sessions'] as List<Object?>? ?? const [])) {
       if (key is String) doneSessions.add(key);
     }
+    final perDay = (data['newPerDay'] as num?)?.toInt();
+    if (perDay != null) newCardsPerDay = perDay.clamp(0, 100);
     for (final entry in (data['mistakes'] as List<Object?>? ?? const [])) {
       if (entry is Map<String, Object?>) mistakes.add(Mistake.fromJson(entry));
     }
@@ -403,6 +412,7 @@ class Store extends ChangeNotifier {
       for (final entry in checkpoints.entries) entry.key: entry.value.toJson(),
     },
     'mistakes': [for (final mistake in mistakes) mistake.toJson()],
+    'newPerDay': newCardsPerDay,
     'days': studyDays.toList()..sort(),
     'words': {for (final e in words.entries) e.key: e.value.toJson()},
     'notes': notes,
@@ -581,6 +591,47 @@ class Store extends ChangeNotifier {
     return count;
   }
 
+  Future<void> setNewCardsPerDay(int value) async {
+    newCardsPerDay = value.clamp(0, 100);
+    await save();
+    notifyListeners();
+  }
+
+  /// How many new words were introduced today: a card whose first answer was
+  /// today counts, and nothing else does.
+  int get newIntroducedToday {
+    var count = 0;
+    for (final state in words.values) {
+      final card = state.card;
+      final first = card?.lastReview;
+      if (card == null || first == null || card.reviews != 1) continue;
+      if (dayKey(first) == dayKey(now)) count++;
+    }
+    return count;
+  }
+
+  int get newRoomToday =>
+      (newCardsPerDay - newIntroducedToday).clamp(0, newCardsPerDay);
+
+  /// The new words the session may introduce today, in lesson order, never
+  /// more than the daily cap allows.
+  List<DueWord> newQueue(List<Lesson> of, {int? limit}) {
+    final room = limit ?? newRoomToday;
+    if (room <= 0) return const [];
+    final out = <DueWord>[];
+    final seen = <String>{};
+    for (final lesson in of) {
+      for (final word in lesson.words) {
+        final key = wordKey(word);
+        if (!seen.add(key)) continue;
+        if (words.containsKey(key)) continue;
+        out.add(DueWord(lesson, word, WordState(stage: 0, due: now)));
+        if (out.length >= room) return out;
+      }
+    }
+    return out;
+  }
+
   DateTime? nextDue(List<Lesson> of) {
     DateTime? next;
     final seen = <String>{};
@@ -661,6 +712,13 @@ class Store extends ChangeNotifier {
     final key = wordKey(word);
     final state = words[key] ?? WordState(stage: 0, due: now);
     final current = now;
+    // The card is worked out from the counts *before* this answer, or a brand
+    // new word would look like a card that had already been answered once.
+    var card = fsrs.answer(
+      state.card ?? migratedCard(state, word),
+      Grade.of(correct: correct),
+      now: current,
+    );
     if (correct) {
       state.right += 1;
       // The stage stays as a plain progress label for the screens that speak in
@@ -670,11 +728,6 @@ class Store extends ChangeNotifier {
       state.wrong += 1;
       state.stage = 0;
     }
-    var card = fsrs.answer(
-      state.card ?? migratedCard(state, word),
-      Grade.of(correct: correct),
-      now: current,
-    );
     // A wrong answer goes back into a short learning step, so the word comes
     // back in the same sitting rather than tomorrow. FSRS still updates the
     // memory state; only the next date is pulled in.

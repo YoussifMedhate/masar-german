@@ -18,6 +18,7 @@ class ReviewPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = context.c;
     final due = store.dueQueue(store.reviewLessons);
+    final fresh = store.newQueue(store.reviewLessons);
     final tracked = store.trackedWords;
     final next = store.nextDue(store.reviewLessons);
     return PageList(
@@ -109,6 +110,57 @@ class ReviewPage extends StatelessWidget {
             ],
           ),
         ),
+        if (fresh.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.auto_awesome_outlined, size: 18, color: m.accent),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'كلمات جديدة النهاردة',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: m.inkColor,
+                        ),
+                      ),
+                    ),
+                    Num(
+                      '${fresh.length} من ${store.newCardsPerDay}',
+                      style: TextStyle(fontSize: 12, color: m.muted),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'حد ${store.newCardsPerDay} كلمة جديدة في اليوم، عشان الجلسة تفضل قصيرة. تقدر تغيّره من الإعدادات.',
+                  style: TextStyle(fontSize: 11.5, height: 1.7, color: m.muted),
+                ),
+                const SizedBox(height: 10),
+                MasarButton(
+                  'ابدأ بـ${fresh.length} كلمة جديدة',
+                  icon: Icons.add_rounded,
+                  kind: ButtonKind.ghost,
+                  expand: true,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ReviewSessionPage(
+                        store,
+                        [...due, ...fresh],
+                        random: random,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         if (due.isNotEmpty) ...[
           const SizedBox(height: 20),
           SectionHead(
