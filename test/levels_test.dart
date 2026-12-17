@@ -117,6 +117,13 @@ void main() {
     await tester.pumpAndSettle();
     await shoot('13_b1_level');
 
+    // The exam buttons pushed the lesson list below the fold; scroll to it.
+    await tester.scrollUntilVisible(
+      mixed('خطة B1 وامتحان جوته — Der Goethe-Test B1', inside: LevelPage),
+      320,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(
       mixed('خطة B1 وامتحان جوته — Der Goethe-Test B1', inside: LevelPage).first,
     );
@@ -124,6 +131,10 @@ void main() {
     await shoot('14_b1_lesson');
 
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    // Tear the tree down first, or the old Navigator keeps its route stack and
+    // the shot shows the level page instead of the check page.
+    await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     // Seeded, so the random questions in the golden do not change every run.
     await tester.pumpWidget(

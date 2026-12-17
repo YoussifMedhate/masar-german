@@ -63,7 +63,7 @@ void main() {
     expect(reopened.newCardsPerDay, 40);
     expect(
       (jsonDecode(reopened.exportJson()) as Map<String, Object?>)['v'],
-      7,
+      8,
     );
   });
 

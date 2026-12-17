@@ -121,7 +121,7 @@ class LevelPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '12 سؤال من كل دروس ${level.code}، كلمة من كل درس. اللي تغلط فيه بيرجع لجدول المراجعة.',
+                        'امتحان سريع من 12 سؤال، أو امتحان تجريبي كامل بأوقات جوته. اللي تغلط فيه بيرجع لجدول المراجعة، و«تحليل الأخطاء» بيرتّب أضعف الدروس والمواضيع من سجل غلطاتك.',
                         style: TextStyle(
                           fontSize: 12.3,
                           height: 1.7,
@@ -130,7 +130,7 @@ class LevelPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       MasarButton(
-                        'ابدأ امتحان المستوى',
+                        'امتحان سريع · 12 سؤال',
                         icon: Icons.play_arrow_rounded,
                         expand: true,
                         onPressed: () => Navigator.of(context).push(
@@ -147,7 +147,7 @@ class LevelPage extends StatelessWidget {
                           ),
                         ),
                         icon: const Icon(Icons.timer_outlined, size: 18),
-                        label: Text('امتحان ${level.code} التجريبي'),
+                        label: Text('امتحان ${level.code} التجريبي بوقت'),
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(44),
                         ),

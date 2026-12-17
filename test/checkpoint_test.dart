@@ -112,6 +112,6 @@ void main() {
     expect(store.checkpoints, isEmpty);
     expect(store.watchedVideos, contains('a1-l1|abc'));
     expect(store.doneSessions, contains('a1-l1|0'));
-    expect((jsonDecode(store.exportJson()) as Map<String, Object?>)['v'], 7);
+    expect((jsonDecode(store.exportJson()) as Map<String, Object?>)['v'], 8);
   });
 }
