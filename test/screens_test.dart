@@ -11,7 +11,10 @@ import 'package:masar_german/pages/level_page.dart';
 import 'package:masar_german/pages/level_check_page.dart';
 import 'package:masar_german/pages/daily_plan_page.dart';
 import 'package:masar_german/content_loader.dart';
+import 'package:masar_german/exam.dart';
 import 'package:masar_german/pages/checkpoint_page.dart';
+import 'package:masar_german/pages/diagnosis_page.dart';
+import 'package:masar_german/pages/mock_exam_page.dart';
 import 'package:masar_german/pages/lesson_page.dart';
 import 'package:masar_german/pages/levels_page.dart';
 import 'package:masar_german/pages/practice_page.dart';
@@ -158,6 +161,59 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -400));
     await tester.pumpAndSettle();
     await shoot(tester, '27_tasks_writing_model');
+  });
+
+  testWidgets('mock exam in progress', (tester) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    await store.startExam(ExamPlan.forLevel('A1'));
+    await start(tester, MockExamPage(store, levelA1));
+    await shoot(tester, '33_exam_progress');
+  });
+
+  testWidgets('mock exam result', (tester) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    await store.saveExam(
+      ExamAttempt(
+        levelCode: 'A1',
+        sectionIndex: 4,
+        sectionStartedAt: DateTime(2026, 12, 17, 20),
+        scores: {
+          'lesen': [13, 15],
+          'schreiben': [9, 12],
+          'hoeren': [11, 12],
+          'sprechen': [7, 9],
+        },
+      ),
+    );
+    await start(tester, MockExamPage(store, levelA1));
+    await shoot(tester, '34_exam_result');
+  });
+
+  testWidgets('error diagnosis', (tester) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    final first = levelA1.lessons[0];
+    final second = levelA1.lessons[1];
+    for (var i = 0; i < 3; i++) {
+      await store.review(first.words[i % first.words.length], correct: false);
+    }
+    await store.review(second.words.first, correct: false);
+    await start(tester, DiagnosisPage(store));
+    await shoot(tester, '35_diagnosis');
   });
 
   testWidgets('the reminder time is his to change', (tester) async {

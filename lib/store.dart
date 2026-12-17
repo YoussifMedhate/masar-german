@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'exam.dart';
 import 'fsrs.dart';
 import 'model.dart';
 
@@ -244,6 +245,10 @@ class Store extends ChangeNotifier {
   final Fsrs fsrs = const Fsrs();
   final List<Mistake> mistakes = [];
 
+  /// A mock exam in progress, if there is one. Its timestamps are stored, so a
+  /// killed app comes back with the time it really has left.
+  ExamAttempt? examAttempt;
+
   /// How many brand-new words a day may enter the schedule. Dropping a whole
   /// deck in at once would bury him; fifteen a day keeps a session sane.
   int newCardsPerDay = 15;
@@ -287,7 +292,7 @@ class Store extends ChangeNotifier {
 
   /// The one file format this app reads and writes. Bump it only with a
   /// migration; the importer refuses anything newer.
-  static const progressVersion = 7;
+  static const progressVersion = 8;
 
   Future<void> load() async {
     final raw = await _storage.read();
@@ -319,6 +324,8 @@ class Store extends ChangeNotifier {
     for (final key in (data['sessions'] as List<Object?>? ?? const [])) {
       if (key is String) doneSessions.add(key);
     }
+    final exam = data['exam'];
+    if (exam is Map<String, Object?>) examAttempt = ExamAttempt.fromJson(exam);
     final perDay = (data['newPerDay'] as num?)?.toInt();
     if (perDay != null) newCardsPerDay = perDay.clamp(0, 100);
     for (final entry in (data['mistakes'] as List<Object?>? ?? const [])) {
@@ -413,6 +420,7 @@ class Store extends ChangeNotifier {
     },
     'mistakes': [for (final mistake in mistakes) mistake.toJson()],
     'newPerDay': newCardsPerDay,
+    if (examAttempt != null) 'exam': examAttempt!.toJson(),
     'days': studyDays.toList()..sort(),
     'words': {for (final e in words.entries) e.key: e.value.toJson()},
     'notes': notes,
@@ -521,6 +529,48 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The lessons his misses came from, worst first, read from the mistake log.
+  List<({Lesson lesson, int count})> weakLessonsByMistakes() {
+    final counts = <String, int>{};
+    for (final mistake in mistakes) {
+      counts[mistake.wordKey] = (counts[mistake.wordKey] ?? 0) + 1;
+    }
+    final byLesson = <String, int>{};
+    final seen = <String>{};
+    for (final lesson in reviewLessons) {
+      for (final word in lesson.words) {
+        final key = wordKey(word);
+        if (!seen.add(key)) continue;
+        final count = counts[key];
+        if (count == null) continue;
+        byLesson[lesson.id] = (byLesson[lesson.id] ?? 0) + count;
+      }
+    }
+    final out = <({Lesson lesson, int count})>[];
+    for (final entry in byLesson.entries) {
+      final lesson = lessonOf(entry.key);
+      if (lesson != null) out.add((lesson: lesson, count: entry.value));
+    }
+    out.sort((a, b) => b.count.compareTo(a.count));
+    return out;
+  }
+
+  /// The grammar patterns behind his misses, most frequent first.
+  List<({String pattern, int count})> weakPatterns() {
+    final counts = <String, int>{};
+    for (final mistake in mistakes) {
+      final pattern = mistake.pattern;
+      if (pattern == null) continue;
+      counts[pattern] = (counts[pattern] ?? 0) + 1;
+    }
+    final out = [
+      for (final entry in counts.entries)
+        (pattern: entry.key, count: entry.value),
+    ];
+    out.sort((a, b) => b.count.compareTo(a.count));
+    return out;
+  }
+
   /// A unit's identity is its level and where it starts, so renaming a unit
   /// never loses its saved score.
   static String unitKey(String levelCode, Unit unit) =>
@@ -589,6 +639,24 @@ class Store extends ChangeNotifier {
       }
     }
     return count;
+  }
+
+  Future<void> startExam(ExamPlan plan) async {
+    examAttempt = ExamAttempt.start(plan, now);
+    await save();
+    notifyListeners();
+  }
+
+  Future<void> saveExam(ExamAttempt attempt) async {
+    examAttempt = attempt;
+    await save();
+    notifyListeners();
+  }
+
+  Future<void> clearExam() async {
+    examAttempt = null;
+    await save();
+    notifyListeners();
   }
 
   Future<void> setNewCardsPerDay(int value) async {

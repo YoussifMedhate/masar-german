@@ -4,6 +4,8 @@ import '../design.dart';
 import '../model.dart';
 import '../store.dart';
 import 'checkpoint_page.dart';
+import 'diagnosis_page.dart';
+import 'mock_exam_page.dart';
 import 'lesson_page.dart';
 import 'level_check_page.dart';
 import 'placement_page.dart';
@@ -135,6 +137,32 @@ class LevelPage extends StatelessWidget {
                           MaterialPageRoute<void>(
                             builder: (_) => LevelCheckPage(store, level),
                           ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => MockExamPage(store, level),
+                          ),
+                        ),
+                        icon: const Icon(Icons.timer_outlined, size: 18),
+                        label: Text('امتحان ${level.code} التجريبي'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(44),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => DiagnosisPage(store),
+                          ),
+                        ),
+                        icon: const Icon(Icons.insights_outlined, size: 18),
+                        label: const Text('تحليل الأخطاء'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(44),
                         ),
                       ),
                       const SizedBox(height: 8),
