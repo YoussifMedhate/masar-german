@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../design.dart';
 import '../model.dart';
+import '../speech.dart';
 import '../store.dart';
 import 'recall_page.dart';
 
@@ -291,6 +292,19 @@ class _WordRow extends StatelessWidget {
                   style: TextStyle(fontSize: 13, color: m.muted),
                 ),
               ),
+              IconButton(
+                onPressed: () async {
+                  final spoke = await Speech.say(word.speakable);
+                  if (!spoke && context.mounted) {
+                    toast(context, 'مفيش صوت ألماني على الجهاز ده.');
+                  }
+                },
+                icon: Icon(Icons.volume_up_rounded, size: 18, color: m.accent),
+                tooltip: 'اسمع النطق',
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              ),
             ],
           ),
           if (word.example != null) ...[
@@ -308,6 +322,24 @@ class _WordRow extends StatelessWidget {
                 word.exampleAr!,
                 style: TextStyle(fontSize: 11.5, height: 1.6, color: m.faint),
               ),
+          ],
+          for (final detail in word.details) ...[
+            const SizedBox(height: 3),
+            MixedText(
+              detail,
+              style: TextStyle(fontSize: 11.5, height: 1.6, color: m.muted),
+            ),
+          ],
+          for (final phrase in word.redemittel) ...[
+            const SizedBox(height: 3),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                phrase,
+                textAlign: TextAlign.left,
+                style: TextStyle(fontSize: 11.5, color: m.faint),
+              ),
+            ),
           ],
         ],
       ),

@@ -22,21 +22,102 @@ class Video {
       '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 }
 
-class Word {
-  const Word(this.de, this.ar, {this.example, this.exampleAr});
+/// A verb's key forms, when the content pack supplies them.
+class WordVerb {
+  const WordVerb({
+    this.present3,
+    this.praeteritum,
+    this.perfekt,
+    this.auxiliary,
+  });
 
-  factory Word.fromJson(Map<String, Object?> json) => Word(
-    '${json['de']}',
-    '${json['ar']}',
-    example: json['example'] as String?,
-    exampleAr: json['exampleAr'] as String?,
+  factory WordVerb.fromJson(Map<String, Object?> json) => WordVerb(
+    present3: json['present3'] as String?,
+    praeteritum: json['praeteritum'] as String?,
+    perfekt: json['perfekt'] as String?,
+    auxiliary: json['auxiliary'] as String?,
   );
+
+  final String? present3;
+  final String? praeteritum;
+  final String? perfekt;
+  final String? auxiliary;
+
+  /// "er hilft · half · hat geholfen", skipping any form the pack omits.
+  String get summary => [
+    present3,
+    praeteritum,
+    perfekt,
+  ].whereType<String>().where((form) => form.isNotEmpty).join(' · ');
+
+  bool get isEmpty => summary.isEmpty;
+}
+
+class Word {
+  const Word(
+    this.de,
+    this.ar, {
+    this.example,
+    this.exampleAr,
+    this.wordType,
+    this.plural,
+    this.verb,
+    this.preposition,
+    this.caseName,
+    this.redemittel = const [],
+  });
+
+  factory Word.fromJson(Map<String, Object?> json) {
+    final verb = json['verb'];
+    return Word(
+      '${json['de']}',
+      '${json['ar']}',
+      example: json['example'] as String?,
+      exampleAr: json['exampleAr'] as String?,
+      wordType: json['wordType'] as String?,
+      plural: json['plural'] as String?,
+      verb: verb is Map<String, Object?> ? WordVerb.fromJson(verb) : null,
+      preposition: json['preposition'] as String?,
+      caseName: json['case'] as String?,
+      redemittel: [
+        for (final phrase in (json['redemittel'] as List<Object?>? ?? const []))
+          if (phrase is String && phrase.isNotEmpty) phrase,
+      ],
+    );
+  }
 
   /// The German word, with its article when it is a noun.
   final String de;
   final String ar;
   final String? example;
   final String? exampleAr;
+
+  /// Everything below is optional in the content packs: a file without these
+  /// fields loads and displays exactly as it did before.
+  final String? wordType;
+  final String? plural;
+  final WordVerb? verb;
+
+  /// The fixed preposition a verb or adjective takes, with the case it governs.
+  final String? preposition;
+  final String? caseName;
+
+  /// Up to two ready-made phrases that use the word.
+  final List<String> redemittel;
+
+  /// The grammar facts worth showing under the word, already labelled.
+  List<String> get details => [
+    if (plural != null && plural!.isNotEmpty) 'الجمع: $plural',
+    if (verb != null && !verb!.isEmpty) 'التصريف: ${verb!.summary}',
+    if (preposition != null && preposition!.isNotEmpty)
+      caseName == null || caseName!.isEmpty
+          ? 'بييجي مع: $preposition'
+          : 'بييجي مع: $preposition + $caseName',
+  ];
+
+  /// The German phrase to speak for this word: its example when it has one.
+  String get speakable =>
+      example != null && example!.isNotEmpty ? example! : de;
 }
 
 class Note {
