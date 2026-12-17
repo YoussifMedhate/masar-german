@@ -92,7 +92,7 @@ class WeakWordsPage extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    MixedText(
                       'الدرس ${entry.lesson.number} — ${entry.lesson.title}',
                       style: TextStyle(fontSize: 11.5, color: m.faint),
                     ),

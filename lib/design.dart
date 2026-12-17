@@ -11,6 +11,7 @@ const _isoEnd = '\u2069';
 final _arabicLetter = RegExp(r'[\u0620-\u064A\u066E-\u06D3]');
 final _latinLetter = RegExp(r'[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF\u0100-\u017F]');
 final _space = RegExp(r'\s');
+final _digit = RegExp(r'[0-9]');
 
 /// Wraps every Latin run that sits inside an Arabic sentence in a left-to-right
 /// isolate. Without this the bidi algorithm reorders the German: "Ich bin
@@ -24,20 +25,25 @@ String bidiTitle(Object? raw) {
 
   final chars = value.split('');
   // 0 = Arabic, 1 = Latin, 2 = neutral (digits, punctuation, spaces)
+  // Digits count as part of a Latin run: "Die Zahlen bis 1000" is one run, so
+  // the number is not left outside the isolate to be reordered on its own.
   final kinds = <int>[
     for (final ch in chars)
-      _latinLetter.hasMatch(ch)
+      _latinLetter.hasMatch(ch) || _digit.hasMatch(ch)
           ? 1
           : _arabicLetter.hasMatch(ch)
           ? 0
           : 2,
   ];
 
-  final out = StringBuffer();
+  // Kept as a list, not a buffer: pulling punctuation back to the front of a
+  // Latin run means taking back characters already emitted. The old buffer
+  // could not, so "(sein)" came out as "((sein)".
+  final out = <String>[];
   var i = 0;
   while (i < chars.length) {
     if (kinds[i] != 1) {
-      out.write(chars[i]);
+      out.add(chars[i]);
       i++;
       continue;
     }
@@ -77,12 +83,15 @@ String bidiTitle(Object? raw) {
       end = glued;
       break;
     }
-    out.write(_isoStart);
-    out.write(chars.sublist(start, end + 1).join());
-    out.write(_isoEnd);
+    // Everything before `i` is already emitted one character at a time, so
+    // taking back the punctuation we just pulled in is a range removal.
+    if (start < i) out.removeRange(out.length - (i - start), out.length);
+    out.add(_isoStart);
+    out.add(chars.sublist(start, end + 1).join());
+    out.add(_isoEnd);
     i = end + 1;
   }
-  return out.toString();
+  return out.join();
 }
 
 /// Design tokens lifted from the desktop app's Design/Design.axaml so the phone
@@ -466,7 +475,9 @@ class Eyebrow extends StatelessWidget {
   final String title;
   @override
   Widget build(BuildContext context) => Text(
-    title,
+    // An eyebrow carries titles: "الدرس 16 · Was ist Nominativ?" put the
+    // question mark at the wrong end until the Latin run was isolated here.
+    bidiTitle(title),
     style: TextStyle(
       fontSize: 11,
       fontWeight: FontWeight.w700,

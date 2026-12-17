@@ -87,6 +87,48 @@ class DueWord {
 
 /// Everything the app remembers: which lessons are finished, where each word
 /// sits in the spaced schedule, and which days he studied.
+/// A saved unit checkpoint: how many he got right in each of the four skills,
+/// and when. Kept per unit so the level page can show the last score.
+class CheckpointResult {
+  CheckpointResult(this.skills, this.at);
+
+  factory CheckpointResult.fromJson(Map<String, Object?> json) {
+    final skills = <String, List<int>>{};
+    for (final entry
+        in (json['skills'] as Map<String, Object?>? ?? const {}).entries) {
+      final value = entry.value;
+      if (value is List &&
+          value.length == 2 &&
+          value[0] is num &&
+          value[1] is num) {
+        skills[entry.key] = [
+          (value[0] as num).toInt(),
+          (value[1] as num).toInt(),
+        ];
+      }
+    }
+    return CheckpointResult(
+      skills,
+      DateTime.tryParse('${json['at']}') ?? DateTime(2000),
+    );
+  }
+
+  /// Skill name to [right, asked].
+  final Map<String, List<int>> skills;
+  final DateTime at;
+
+  int get right => skills.values.fold(0, (sum, value) => sum + value[0]);
+  int get total => skills.values.fold(0, (sum, value) => sum + value[1]);
+
+  int rightOf(String skill) => skills[skill]?[0] ?? 0;
+  int totalOf(String skill) => skills[skill]?[1] ?? 0;
+
+  Map<String, Object?> toJson() => {
+    'skills': skills,
+    'at': at.toIso8601String(),
+  };
+}
+
 class Store extends ChangeNotifier {
   Store(
     this._storage, {
@@ -149,6 +191,9 @@ class Store extends ChangeNotifier {
   /// long lessons he has finished, keyed `lessonId|sessionIndex`.
   final Set<String> watchedVideos = {};
   final Set<String> doneSessions = {};
+
+  /// The last checkpoint result per unit, keyed `levelCode|u<first number>`.
+  final Map<String, CheckpointResult> checkpoints = {};
   final Map<String, WordState> words = {};
   final Set<String> studyDays = {};
 
@@ -186,7 +231,7 @@ class Store extends ChangeNotifier {
 
   /// The one file format this app reads and writes. Bump it only with a
   /// migration; the importer refuses anything newer.
-  static const progressVersion = 4;
+  static const progressVersion = 5;
 
   Future<void> load() async {
     final raw = await _storage.read();
@@ -217,6 +262,14 @@ class Store extends ChangeNotifier {
     }
     for (final key in (data['sessions'] as List<Object?>? ?? const [])) {
       if (key is String) doneSessions.add(key);
+    }
+    for (final entry
+        in (data['checkpoints'] as Map<String, Object?>? ?? const {}).entries) {
+      if (entry.value is Map<String, Object?>) {
+        checkpoints[entry.key] = CheckpointResult.fromJson(
+          entry.value as Map<String, Object?>,
+        );
+      }
     }
     final version = (data['v'] as num?)?.toInt() ?? 1;
     for (final entry in (data['notes'] as Map<String, Object?>? ?? const {})
@@ -278,6 +331,7 @@ class Store extends ChangeNotifier {
     doneLessons.clear();
     watchedVideos.clear();
     doneSessions.clear();
+    checkpoints.clear();
     words.clear();
     studyDays.clear();
     notes.clear();
@@ -292,6 +346,9 @@ class Store extends ChangeNotifier {
     'done': doneLessons.toList()..sort(),
     'videos': watchedVideos.toList()..sort(),
     'sessions': doneSessions.toList()..sort(),
+    'checkpoints': {
+      for (final entry in checkpoints.entries) entry.key: entry.value.toJson(),
+    },
     'days': studyDays.toList()..sort(),
     'words': {for (final e in words.entries) e.key: e.value.toJson()},
     'notes': notes,
@@ -396,6 +453,24 @@ class Store extends ChangeNotifier {
 
   Future<void> markSessionDone(String lessonId, int index) async {
     doneSessions.add('$lessonId|$index');
+    await save();
+    notifyListeners();
+  }
+
+  /// A unit's identity is its level and where it starts, so renaming a unit
+  /// never loses its saved score.
+  static String unitKey(String levelCode, Unit unit) =>
+      '$levelCode|u${unit.from}';
+
+  CheckpointResult? checkpointOf(String levelCode, Unit unit) =>
+      checkpoints[unitKey(levelCode, unit)];
+
+  Future<void> saveCheckpoint(
+    String levelCode,
+    Unit unit,
+    CheckpointResult result,
+  ) async {
+    checkpoints[unitKey(levelCode, unit)] = result;
     await save();
     notifyListeners();
   }

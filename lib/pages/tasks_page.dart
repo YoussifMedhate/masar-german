@@ -279,7 +279,7 @@ class _LessonTasksPageState extends State<LessonTasksPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                MixedText(
                   'اكتب 3 جمل بالألماني عن ${widget.lesson.title}.',
                   style: TextStyle(fontSize: 13, height: 1.7, color: m.inkColor),
                 ),

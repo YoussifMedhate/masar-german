@@ -149,7 +149,7 @@ class _SearchPageState extends State<SearchPage> {
                       ),
                     ],
                     const SizedBox(height: 4),
-                    Text(
+                    MixedText(
                       '${hit.lesson.id.toUpperCase()} — ${hit.lesson.title}',
                       style: TextStyle(fontSize: 11, color: m.faint),
                     ),
@@ -194,7 +194,7 @@ class _SearchPageState extends State<SearchPage> {
                         ),
                       ),
                     const SizedBox(height: 4),
-                    Text(
+                    MixedText(
                       '${hit.lesson.id.toUpperCase()} — ${hit.lesson.title}',
                       style: TextStyle(fontSize: 11, color: m.faint),
                     ),
