@@ -180,28 +180,90 @@ class Lesson {
   String get length => '${(seconds / 60).round()} دقيقة';
 }
 
+/// A run of lessons with one can-do goal, ending in a checkpoint. Units are an
+/// overlay on lesson numbers: ids and progress never move when a boundary does.
+class Unit {
+  const Unit({
+    required this.title,
+    required this.canDo,
+    required this.from,
+    required this.to,
+  });
+
+  factory Unit.fromJson(Map<String, Object?> json) => Unit(
+    title: '${json['title']}',
+    canDo: '${json['canDo']}',
+    from: (json['from'] as num?)?.toInt() ?? 1,
+    to: (json['to'] as num?)?.toInt() ?? 1,
+  );
+
+  final String title;
+  final String canDo;
+  final int from;
+  final int to;
+
+  bool holds(Lesson lesson) => lesson.number >= from && lesson.number <= to;
+}
+
 class Level {
   const Level({
     required this.code,
     required this.title,
     required this.line,
     required this.lessons,
+    this.orderVersion = 1,
+    this.units = const [],
   });
 
-  factory Level.fromJson(Map<String, Object?> json) => Level(
-    code: '${json['code']}',
-    title: '${json['title']}',
-    line: '${json['line']}',
-    lessons: [
+  factory Level.fromJson(Map<String, Object?> json) {
+    final lessons = [
       for (final lesson in (json['lessons'] as List<Object?>? ?? const []))
         Lesson.fromJson(lesson as Map<String, Object?>),
-    ],
-  );
+    ];
+    final units = [
+      for (final unit in (json['units'] as List<Object?>? ?? const []))
+        Unit.fromJson(unit as Map<String, Object?>),
+    ];
+    return Level(
+      code: '${json['code']}',
+      title: '${json['title']}',
+      line: '${json['line']}',
+      orderVersion: (json['orderVersion'] as num?)?.toInt() ?? 1,
+      lessons: lessons,
+      // A file without units still works: it is one unit covering the level.
+      units: units.isEmpty
+          ? [
+              Unit(
+                title: '${json['title']}',
+                canDo: '${json['line']}',
+                from: lessons.isEmpty ? 1 : lessons.first.number,
+                to: lessons.isEmpty ? 1 : lessons.last.number,
+              ),
+            ]
+          : units,
+    );
+  }
 
   final String code;
   final String title;
   final String line;
   final List<Lesson> lessons;
+
+  /// 2 means the A2/B1 path was reordered; it guards against applying it twice.
+  final int orderVersion;
+
+  /// The level split into units with a can-do goal each.
+  final List<Unit> units;
+
+  Unit? unitOf(Lesson lesson) {
+    for (final unit in units) {
+      if (unit.holds(lesson)) return unit;
+    }
+    return null;
+  }
+
+  List<Lesson> lessonsOf(Unit unit) =>
+      [for (final lesson in lessons) if (unit.holds(lesson)) lesson];
 
   List<Word> get allWords => [for (final l in lessons) ...l.words];
 
