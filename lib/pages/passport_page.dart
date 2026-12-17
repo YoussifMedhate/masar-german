@@ -171,7 +171,9 @@ class _ExamPanel extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Pill(
-                exam.passed ? 'ناجح' : 'محتاج شغل',
+                exam.passed
+                    ? 'فوق ${isoLabel('60%')}'
+                    : 'تحت ${isoLabel('60%')}',
                 tone: exam.passed ? Tone.done : Tone.assess,
                 dense: true,
               ),
@@ -195,6 +197,18 @@ class _ExamPanel extends StatelessWidget {
             'الامتحان مش بيقيّم الكلام، فمفيش رقم ليه هنا.',
             style: TextStyle(fontSize: 10.5, height: 1.6, color: m.muted),
           ),
+          const SizedBox(height: 2),
+          // The rule behind the pill, and what it is applied to. Goethe's
+          // pass mark is 60% for A1, A2 and B1 (goethe.de/de/spr/prf/pes/pas1
+          // and /ins/de/de/prf/ogf), and A2 also asks for 45 of 75 written and
+          // 15 of 25 spoken — which this app cannot check, because it does not
+          // score speaking at all.
+          MixedText(
+            'الشرط هنا ${isoLabel('60%')} على الأقسام المتقيّمة، وده شرط جوته للامتحانات دي. '
+            'جوته بيشترط كمان النجاح في الكلام، والتطبيق مش بيقيسه، فالحكم على '
+            'القراءة والكتابة والسمع بس.',
+            style: TextStyle(fontSize: 10.5, height: 1.7, color: m.muted),
+          ),
         ],
       ),
     );
@@ -215,32 +229,26 @@ class _UnitCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: MixedText(
-                  unit.title,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: m.inkColor,
-                  ),
-                ),
-              ),
-              Num(
-                '${evidence.lessonsDone}/${evidence.lessonsTotal}',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: m.muted,
-                ),
-              ),
-            ],
+          MixedText(
+            unit.title,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: m.inkColor,
+            ),
           ),
           const SizedBox(height: 2),
           MixedText(
             'أقدر أعمل: ${unit.canDo}',
             style: TextStyle(fontSize: 11.5, height: 1.6, color: m.muted),
+          ),
+          const SizedBox(height: 4),
+          // Lesson progress, named as lesson progress: a bare 0/6 next to
+          // «السمع 4/5» reads as "nothing measured in this unit".
+          MixedText(
+            'الدروس اللي خلصتها في الوحدة: ${evidence.lessonsDone} من '
+            '${evidence.lessonsTotal}',
+            style: TextStyle(fontSize: 11, height: 1.6, color: m.muted),
           ),
           const SizedBox(height: 8),
           Divider(height: 1, color: m.border),
