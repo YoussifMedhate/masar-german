@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../design.dart';
 import '../store.dart';
 import 'lesson_page.dart';
+import 'weak_words_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage(this.store, {super.key});
@@ -190,6 +191,23 @@ class SettingsPage extends StatelessWidget {
               _row(context, 'كلمات في المراجعة', '${store.trackedWords}'),
               _row(context, 'كلمات ثابتة', '${store.settledWords}'),
               _row(context, 'سلسلة أيام', '${store.streak}'),
+              const SizedBox(height: 6),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => WeakWordsPage(store),
+                  ),
+                ),
+                icon: const Icon(Icons.trending_down_rounded, size: 18),
+                label: Text(
+                  store.weakWords().isEmpty
+                      ? 'كلماتي الضعيفة'
+                      : 'كلماتي الضعيفة (${store.weakWords().length})',
+                ),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(42),
+                ),
+              ),
               const SizedBox(height: 12),
               Row(
                 children: [

@@ -194,7 +194,7 @@ class _ReviewCard extends StatelessWidget {
     final IconData icon;
     if (tracked == 0) {
       title = 'مفيش كلمات لسه';
-      line = 'خلص أول درس، وكلماته هتدخل جدول المراجعة.';
+      line = 'خلص أول درس، والكلمات اللي تجاوب عليها صح هتدخل جدول المراجعة.';
       icon = Icons.auto_awesome_outlined;
     } else if (due == 0) {
       title = 'مفيش مراجعة مستحقة';

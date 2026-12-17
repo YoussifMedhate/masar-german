@@ -451,6 +451,28 @@ class Store extends ChangeNotifier {
     return count;
   }
 
+  /// Words he has got wrong at least once, worst first, with the lesson that
+  /// introduced them. The review schedule is the only source, so this page can
+  /// never disagree with the review tab.
+  List<DueWord> weakWords({int limit = 100}) {
+    final found = <DueWord>[];
+    final seen = <String>{};
+    for (final lesson in lessons) {
+      for (final word in lesson.words) {
+        final key = wordKey(word);
+        if (!seen.add(key)) continue;
+        final state = words[key];
+        if (state == null || state.wrong == 0) continue;
+        found.add(DueWord(lesson, word, state));
+      }
+    }
+    found.sort((a, b) {
+      final byWrong = b.state.wrong.compareTo(a.state.wrong);
+      return byWrong != 0 ? byWrong : a.state.due.compareTo(b.state.due);
+    });
+    return found.length > limit ? found.sublist(0, limit) : found;
+  }
+
   int get trackedWords => words.length;
 
   int get settledWords => words.values.where((w) => w.stage >= 3).length;

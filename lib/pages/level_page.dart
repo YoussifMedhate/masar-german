@@ -104,7 +104,7 @@ class LevelPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '12 سؤال من كل دروس ${level.code}، كلمة من كل درس. من غير ما يغير جدول مراجعتك.',
+                        '12 سؤال من كل دروس ${level.code}، كلمة من كل درس. اللي تغلط فيه بيرجع لجدول المراجعة.',
                         style: TextStyle(
                           fontSize: 12.3,
                           height: 1.7,

@@ -77,7 +77,7 @@ class ReviewPage extends StatelessWidget {
                               ? (tracked == 0
                                     ? 'خلص أول درس، وكلماته هتدخل الجدول.'
                                     : 'اللي جاي: ${next == null ? 'مفيش' : _when(next, store.now)}')
-                              : 'المراجعة دقيقتين، وكل إجابة بتحدد ميعاد الكلمة الجاي.',
+                              : 'كل إجابة بتحدد ميعاد الكلمة الجاي.',
                           style: TextStyle(
                             fontSize: 12.5,
                             height: 1.7,

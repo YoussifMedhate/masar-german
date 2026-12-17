@@ -227,6 +227,23 @@ void main() {
     expect(store.words[Store.wordKey(word)]!.right, 2);
   });
 
+  test('6. weak words are the ones he got wrong, worst first', () async {
+    final store = fresh();
+    await store.load();
+    final first = levelA1.lessons[0].words[0];
+    final second = levelA1.lessons[0].words[1];
+    final untouched = levelA1.lessons[0].words[2];
+    await store.review(first, correct: false);
+    await store.review(first, correct: false);
+    await store.review(second, correct: false);
+
+    final weak = store.weakWords();
+    expect(weak.length, 2);
+    expect(weak.first.word.de, first.de);
+    expect(weak.first.state.wrong, 2);
+    expect(weak.map((entry) => entry.word.de), isNot(contains(untouched.de)));
+  });
+
   test('5c. one spelling, two words: sein and ihr do not share a card', () async {
     final groups = <String, List<Word>>{};
     for (final word in levelA1.allWords) {
