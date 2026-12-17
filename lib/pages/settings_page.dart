@@ -1,8 +1,4 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design.dart';
@@ -53,17 +49,18 @@ class SettingsPage extends StatelessWidget {
 
   /// Writes the progress file and hands it to the share sheet, so it can be
   /// saved to Files, Drive, or sent to himself.
+  /// Writes the progress file into the phone's Downloads folder through the
+  /// app's own small native bridge, so it can be copied off the device without
+  /// shipping a sharing library.
   Future<void> _exportFile(BuildContext context) async {
     try {
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/masar-german-progress.json');
-      await file.writeAsString(store.exportJson(), flush: true);
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path, mimeType: 'application/json')],
-          subject: 'تقدمي في مسار ألماني',
-        ),
+      final saved = await const MethodChannel('masar/files').invokeMethod<String>(
+        'saveProgress',
+        {'name': 'masar-german-progress.json', 'text': store.exportJson()},
       );
+      if (context.mounted) {
+        toast(context, saved == null ? 'مقدرناش نحفظ الملف.' : 'اتحفظ في: $saved');
+      }
     } catch (_) {
       if (context.mounted) toast(context, 'مقدرناش نصدّر الملف. جرّب تاني.');
     }
@@ -225,6 +222,27 @@ class SettingsPage extends StatelessWidget {
               _skill(context, 'استماع (إملاء)', store.skill('listening'), 0),
               _skill(context, 'كتابة (مهام)', store.skill('writing'), 0),
               _skill(context, 'كلام (مهام)', store.skill('speaking'), 0),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        const SectionHead('تذكير المراجعة', caption: 'جوه التطبيق'),
+        const SizedBox(height: 10),
+        Panel(
+          child: Row(
+            children: [
+              Icon(Icons.notifications_none_rounded, size: 19, color: m.muted),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'التذكير موجود جوه التطبيق: بطاقة في الصفحة الرئيسية بعدد الكلمات المستحقة، وأول خطوة في «خطة النهاردة». إشعارات النظام مش متاحة في النسخة دي.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.7,
+                    color: m.muted,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
