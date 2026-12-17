@@ -5,15 +5,19 @@ import 'package:material_ui/material_ui.dart';
 import '../design.dart';
 import '../model.dart';
 import '../speech.dart';
+import '../store.dart';
 import '../voice.dart';
 
 /// The two short tasks that turn a lesson into something he said and wrote:
 /// a timed speaking task where he hears the model, records himself and plays it
 /// back, and a small writing task with a word counter and a checklist.
 class LessonTasksPage extends StatefulWidget {
-  const LessonTasksPage(this.lesson, {this.voice, super.key});
+  const LessonTasksPage(this.lesson, {this.voice, this.store, super.key});
 
   final Lesson lesson;
+
+  /// When given, finishing the tasks counts towards his skill practice.
+  final Store? store;
 
   /// Only tests pass this, to stand in for the microphone.
   final VoiceRecorder? voice;
@@ -91,6 +95,12 @@ class _LessonTasksPageState extends State<LessonTasksPage> {
         notice = 'التسجيل ما اتسجلش. جرّب تاني، ولو اتكرر قول لنا.';
       }
     });
+  }
+
+  Future<void> _finish() async {
+    if (wordCount >= 5) await widget.store?.bumpSkill('writing');
+    if (saidIt == true) await widget.store?.bumpSkill('speaking');
+    if (mounted) Navigator.of(context).pop(true);
   }
 
   Future<void> _playback() async {
@@ -338,7 +348,7 @@ class _LessonTasksPageState extends State<LessonTasksPage> {
             'خلصت المهمتين — ارجع للدرس',
             icon: Icons.check_rounded,
             expand: true,
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: _finish,
           ),
           const SizedBox(height: 8),
         ],

@@ -60,6 +60,9 @@ class _PracticePageState extends State<PracticePage> {
       exercise.word,
       correct: correct ?? false,
     );
+    await widget.store.bumpSkill(
+      exercise.kind == ExerciseKind.dictation ? 'listening' : 'production',
+    );
     if (!mounted) return;
     if (index + 1 >= exercises.length) {
       setState(() => finished = true);

@@ -36,6 +36,56 @@ class LessonPage extends StatelessWidget {
   final Store store;
   final Lesson lesson;
 
+  /// His own notes on this lesson, kept with his progress.
+  Future<void> _openNotes(BuildContext context) async {
+    final controller = TextEditingController(text: store.note(lesson.id));
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+        ),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(18, 16, 18, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SectionHead(
+                'ملاحظاتي',
+                caption: 'أي حاجة عايز تفتكرها من الدرس ده',
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: controller,
+                minLines: 3,
+                maxLines: 8,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'مثال: الفرق بين sein و haben لسه بيلخبطني.',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              MasarButton(
+                'احفظ الملاحظة',
+                icon: Icons.check_rounded,
+                expand: true,
+                onPressed: () async {
+                  await store.setNote(lesson.id, controller.text);
+                  if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    controller.dispose();
+  }
+
   Future<void> _recall(BuildContext context) async {
     final finished = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(builder: (_) => RecallPage(store, lesson)),
@@ -92,6 +142,19 @@ class LessonPage extends StatelessWidget {
           ],
           const SizedBox(height: 16),
           OutlinedButton.icon(
+            onPressed: () => _openNotes(context),
+            icon: const Icon(Icons.sticky_note_2_outlined, size: 18),
+            label: Text(
+              store.note(lesson.id).isEmpty
+                  ? 'ملاحظاتي على الدرس'
+                  : 'ملاحظاتي على الدرس (مكتوبة)',
+            ),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(44),
+            ),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<bool>(
                 builder: (_) => PracticePage(store, lesson),
@@ -107,7 +170,7 @@ class LessonPage extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<bool>(
-                builder: (_) => LessonTasksPage(lesson),
+                builder: (_) => LessonTasksPage(lesson, store: store),
               ),
             ),
             icon: const Icon(Icons.record_voice_over_outlined, size: 18),

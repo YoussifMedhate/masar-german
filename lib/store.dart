@@ -140,6 +140,16 @@ class Store extends ChangeNotifier {
   final Set<String> doneLessons = {};
   final Map<String, WordState> words = {};
   final Set<String> studyDays = {};
+
+  /// His own notes, keyed by lesson id.
+  final Map<String, String> notes = {};
+
+  /// How much of each skill he has actually practised, so progress is not just
+  /// a lesson count: production, listening, writing, speaking.
+  final Map<String, int> skills = {};
+
+  /// Where a placement test said he should start, per level code.
+  final Map<String, String> startLessons = {};
   String appearance = 'system';
   bool loaded = false;
 
@@ -165,7 +175,7 @@ class Store extends ChangeNotifier {
 
   /// The one file format this app reads and writes. Bump it only with a
   /// migration; the importer refuses anything newer.
-  static const progressVersion = 2;
+  static const progressVersion = 3;
 
   Future<void> load() async {
     final raw = await _storage.read();
@@ -192,6 +202,21 @@ class Store extends ChangeNotifier {
       if (day is String) studyDays.add(day);
     }
     final version = (data['v'] as num?)?.toInt() ?? 1;
+    for (final entry in (data['notes'] as Map<String, Object?>? ?? const {})
+        .entries) {
+      if (entry.value is String && (entry.value as String).trim().isNotEmpty) {
+        notes[entry.key] = entry.value as String;
+      }
+    }
+    for (final entry in (data['skills'] as Map<String, Object?>? ?? const {})
+        .entries) {
+      final value = entry.value;
+      if (value is num) skills[entry.key] = value.toInt();
+    }
+    for (final entry
+        in (data['startLessons'] as Map<String, Object?>? ?? const {}).entries) {
+      if (entry.value is String) startLessons[entry.key] = entry.value as String;
+    }
     final rawWords = (data['words'] as Map<String, Object?>?) ?? const {};
     rawWords.forEach((key, value) {
       if (value is! Map<String, Object?>) return;
@@ -236,6 +261,9 @@ class Store extends ChangeNotifier {
     doneLessons.clear();
     words.clear();
     studyDays.clear();
+    notes.clear();
+    skills.clear();
+    startLessons.clear();
   }
 
   String _encode() => jsonEncode(<String, Object?>{
@@ -245,7 +273,47 @@ class Store extends ChangeNotifier {
     'done': doneLessons.toList()..sort(),
     'days': studyDays.toList()..sort(),
     'words': {for (final e in words.entries) e.key: e.value.toJson()},
+    'notes': notes,
+    'skills': skills,
+    'startLessons': startLessons,
   });
+
+  String note(String lessonId) => notes[lessonId] ?? '';
+
+  Future<void> setNote(String lessonId, String text) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) {
+      notes.remove(lessonId);
+    } else {
+      notes[lessonId] = trimmed;
+    }
+    await save();
+    notifyListeners();
+  }
+
+  int skill(String name) => skills[name] ?? 0;
+
+  Future<void> bumpSkill(String name, [int by = 1]) async {
+    skills[name] = (skills[name] ?? 0) + by;
+    await save();
+    notifyListeners();
+  }
+
+  /// The lesson a placement test suggested for a level, if any.
+  Lesson? startLessonFor(String levelCode) {
+    final id = startLessons[levelCode];
+    if (id == null) return null;
+    for (final lesson in lessons) {
+      if (lesson.id == id) return lesson;
+    }
+    return null;
+  }
+
+  Future<void> setStartLesson(String levelCode, Lesson lesson) async {
+    startLessons[levelCode] = lesson.id;
+    await save();
+    notifyListeners();
+  }
 
   Future<void> save() async {
     await _storage.write(_encode());

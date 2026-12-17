@@ -5,6 +5,7 @@ import '../model.dart';
 import '../store.dart';
 import 'lesson_page.dart';
 import 'level_check_page.dart';
+import 'placement_page.dart';
 
 class LevelPage extends StatelessWidget {
   const LevelPage(this.store, this.level, {super.key});
@@ -17,7 +18,11 @@ class LevelPage extends StatelessWidget {
     final m = context.c;
     final content = level.lessons;
     final done = store.doneCount(content);
-    final next = store.nextLesson(content);
+    // A placement test can move the "where to continue" point without marking
+    // anything done.
+    final placed = store.startLessonFor(level.code);
+    final next = store.nextLesson(content) ??
+        (done == 0 ? placed : null);
     final progress = content.isEmpty ? 0.0 : done / content.length;
     return Scaffold(
       appBar: masarBar(),
@@ -120,6 +125,19 @@ class LevelPage extends StatelessWidget {
                           MaterialPageRoute<void>(
                             builder: (_) => LevelCheckPage(store, level),
                           ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<bool>(
+                            builder: (_) => PlacementPage(store, level),
+                          ),
+                        ),
+                        icon: const Icon(Icons.explore_outlined, size: 18),
+                        label: const Text('مش مبتدئ؟ اختبار تحديد المستوى'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(44),
                         ),
                       ),
                     ],

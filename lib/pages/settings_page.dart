@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design.dart';
@@ -44,6 +48,24 @@ class SettingsPage extends StatelessWidget {
     await Clipboard.setData(ClipboardData(text: store.exportJson()));
     if (context.mounted) {
       toast(context, 'اتنسخ تقدمك. الصقه في أي مكان تحبه.');
+    }
+  }
+
+  /// Writes the progress file and hands it to the share sheet, so it can be
+  /// saved to Files, Drive, or sent to himself.
+  Future<void> _exportFile(BuildContext context) async {
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/masar-german-progress.json');
+      await file.writeAsString(store.exportJson(), flush: true);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'application/json')],
+          subject: 'تقدمي في مسار ألماني',
+        ),
+      );
+    } catch (_) {
+      if (context.mounted) toast(context, 'مقدرناش نصدّر الملف. جرّب تاني.');
     }
   }
 
@@ -179,6 +201,34 @@ class SettingsPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
+        const SectionHead(
+          'مهاراتك',
+          caption: 'كل مهارة لوحدها، مش عدد دروس بس',
+        ),
+        const SizedBox(height: 10),
+        Panel(
+          child: Column(
+            children: [
+              _skill(
+                context,
+                'كلمات في المراجعة',
+                store.trackedWords,
+                store.lessons.fold<int>(0, (sum, l) => sum + l.words.length),
+              ),
+              _skill(
+                context,
+                'قواعد (دروس خلصتها)',
+                store.doneCount(lessons),
+                lessons.length,
+              ),
+              _skill(context, 'إنتاج (تمارين)', store.skill('production'), 0),
+              _skill(context, 'استماع (إملاء)', store.skill('listening'), 0),
+              _skill(context, 'كتابة (مهام)', store.skill('writing'), 0),
+              _skill(context, 'كلام (مهام)', store.skill('speaking'), 0),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
         const SectionHead('تقدمك'),
         const SizedBox(height: 10),
         Panel(
@@ -192,6 +242,20 @@ class SettingsPage extends StatelessWidget {
               _row(context, 'كلمات في المراجعة', '${store.trackedWords}'),
               _row(context, 'كلمات ثابتة', '${store.settledWords}'),
               _row(context, 'سلسلة أيام', '${store.streak}'),
+              _row(
+                context,
+                'ملاحظات مكتوبة',
+                '${store.notes.length}',
+              ),
+              const SizedBox(height: 6),
+              OutlinedButton.icon(
+                onPressed: () => _exportFile(context),
+                icon: const Icon(Icons.save_alt_rounded, size: 18),
+                label: const Text('صدّر التقدم كملف'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(42),
+                ),
+              ),
               const SizedBox(height: 6),
               OutlinedButton.icon(
                 onPressed: () => Navigator.of(context).push(
@@ -316,6 +380,45 @@ class SettingsPage extends StatelessWidget {
         ),
         const SizedBox(height: 8),
       ],
+    );
+  }
+
+  /// One skill: a count, and a bar when there is a total to compare against.
+  Widget _skill(
+    BuildContext context,
+    String label,
+    int value,
+    int total,
+  ) {
+    final m = context.c;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(fontSize: 13, color: m.muted),
+                ),
+              ),
+              Num(
+                total > 0 ? '$value/$total' : '$value',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: m.inkColor,
+                ),
+              ),
+            ],
+          ),
+          if (total > 0) ...[
+            const SizedBox(height: 5),
+            Bar(total == 0 ? 0 : (value / total).clamp(0, 1), height: 5),
+          ],
+        ],
+      ),
     );
   }
 

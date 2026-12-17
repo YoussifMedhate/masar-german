@@ -161,6 +161,54 @@ void main() {
     expect(store.doneLessons, isEmpty);
   });
 
+  test('notes, skills and a placement start survive a save and a reload',
+      () async {
+    final storage = MemoryStorage();
+    final store = Store(
+      storage,
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    await store.setNote(first.id, 'الفعل بيجي تاني في الجملة');
+    await store.bumpSkill('production');
+    await store.bumpSkill('production');
+    await store.bumpSkill('listening');
+    await store.setStartLesson('A1', levelA1.lessons[4]);
+
+    final again = Store(
+      storage,
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await again.load();
+    expect(again.note(first.id), 'الفعل بيجي تاني في الجملة');
+    expect(again.skill('production'), 2);
+    expect(again.skill('listening'), 1);
+    expect(again.skill('writing'), 0);
+    expect(again.startLessonFor('A1')?.number, levelA1.lessons[4].number);
+
+    await again.setNote(first.id, '   ');
+    expect(again.note(first.id), '');
+    expect(again.notes.containsKey(first.id), isFalse);
+  });
+
+  test('a version 2 progress file still loads and gains the new fields',
+      () async {
+    final legacy = '{"v":2,"appearance":"dark","activeLevel":"A1",'
+        '"done":["${first.id}"],"days":["2026-12-17"],"words":{}}';
+    final store = Store(
+      MemoryStorage(legacy),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    expect(store.appearance, 'dark');
+    expect(store.isDone(first.id), isTrue);
+    expect(store.notes, isEmpty);
+    expect(store.skills, isEmpty);
+  });
+
   test('the recall check asks four-option questions with one right answer', () {
     final questions = buildQuestions(
       targets: [for (final word in first.words) Target(first, word)],
