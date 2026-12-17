@@ -12,6 +12,7 @@ import 'package:masar_german/pages/level_check_page.dart';
 import 'package:masar_german/pages/levels_page.dart';
 import 'package:masar_german/pages/practice_page.dart';
 import 'package:masar_german/pages/recall_page.dart';
+import 'package:masar_german/pages/tasks_page.dart';
 import 'package:masar_german/pages/review_page.dart';
 import 'package:masar_german/store.dart';
 import 'package:material_ui/material_ui.dart';
@@ -212,6 +213,11 @@ void main() {
       PracticePage(store, levelA1.lessons[2], random: Random(3)),
     );
     await shoot(tester, '17_practice');
+  });
+
+  testWidgets('lesson tasks', (tester) async {
+    await start(tester, LessonTasksPage(levelA1.lessons[2]));
+    await shoot(tester, '18_tasks');
   });
 
   testWidgets('settings', (tester) async {

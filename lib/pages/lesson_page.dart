@@ -6,6 +6,7 @@ import '../model.dart';
 import '../speech.dart';
 import '../store.dart';
 import 'practice_page.dart';
+import 'tasks_page.dart';
 import 'recall_page.dart';
 
 void openLesson(BuildContext context, Store store, Lesson lesson) {
@@ -98,6 +99,19 @@ class LessonPage extends StatelessWidget {
             ),
             icon: const Icon(Icons.edit_outlined, size: 18),
             label: const Text('تمرين إنتاج — اكتب وسمّع'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(44),
+            ),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<bool>(
+                builder: (_) => LessonTasksPage(lesson),
+              ),
+            ),
+            icon: const Icon(Icons.record_voice_over_outlined, size: 18),
+            label: const Text('مهمة الكلام والكتابة'),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(44),
             ),
