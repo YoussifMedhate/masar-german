@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../design.dart';
 import '../model.dart';
 import '../store.dart';
+import 'checkpoint_page.dart';
 import 'lesson_page.dart';
 import 'level_check_page.dart';
 import 'placement_page.dart';
@@ -238,6 +239,8 @@ class LevelPage extends StatelessWidget {
                     'أقدر أعمل: ${row.canDo}',
                     style: TextStyle(fontSize: 11.5, height: 1.6, color: m.muted),
                   ),
+                  const SizedBox(height: 6),
+                  _CheckpointRow(store: store, level: level, unit: row),
                 ],
               ),
             );
@@ -357,6 +360,43 @@ class _LessonTile extends StatelessWidget {
             const Pill('مفتوح', dense: true),
         ],
       ),
+    );
+  }
+}
+
+/// The unit checkpoint button, with the last score once there is one.
+class _CheckpointRow extends StatelessWidget {
+  const _CheckpointRow({
+    required this.store,
+    required this.level,
+    required this.unit,
+  });
+
+  final Store store;
+  final Level level;
+  final Unit unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final last = store.checkpointOf(level.code, unit);
+    return Row(
+      children: [
+        MasarButton(
+          last == null ? 'شيك بوينت الوحدة' : 'شيك بوينت تاني',
+          icon: Icons.assignment_turned_in_outlined,
+          small: true,
+          kind: ButtonKind.ghost,
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => CheckpointPage(store, level, unit),
+            ),
+          ),
+        ),
+        if (last != null) ...[
+          const SizedBox(width: 8),
+          Pill('آخر نتيجة ${last.right}/${last.total}', tone: Tone.done, dense: true),
+        ],
+      ],
     );
   }
 }

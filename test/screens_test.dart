@@ -10,6 +10,7 @@ import 'package:masar_german/main.dart';
 import 'package:masar_german/pages/level_page.dart';
 import 'package:masar_german/pages/level_check_page.dart';
 import 'package:masar_german/pages/daily_plan_page.dart';
+import 'package:masar_german/pages/checkpoint_page.dart';
 import 'package:masar_german/pages/lesson_page.dart';
 import 'package:masar_german/pages/levels_page.dart';
 import 'package:masar_german/pages/practice_page.dart';
@@ -121,6 +122,23 @@ void main() {
   testWidgets('home dark', (tester) async {
     await start(tester, HomeShell(await seeded()), dark: Brightness.dark);
     await shoot(tester, '02_home_dark');
+  });
+
+  testWidgets('unit checkpoint', (tester) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    await start(
+      tester,
+      CheckpointPage(store, levelA1, levelA1.units.first, random: Random(7)),
+    );
+    await shoot(tester, '23_checkpoint_listen');
+    await tester.tap(find.byWidgetPredicate((w) => w is Panel && w.onTap != null).first);
+    await tester.pumpAndSettle();
+    await shoot(tester, '24_checkpoint_answered');
   });
 
   testWidgets('a long lesson opens as sittings', (tester) async {

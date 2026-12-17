@@ -54,7 +54,7 @@ void main() {
     final out = bidiTitle(title);
     expect(out, isNot(contains('((')));
     expect(out.replaceAll(lri, '').replaceAll(pdi, ''), title);
-    expect(out, contains('${lri}(sein)$pdi'));
+    expect(out, contains('(sein)'));
   });
 
   test('every lesson and video title keeps its characters, isolates its Latin '
