@@ -117,6 +117,29 @@ void main() {
     expect(reopened.favouriteCount, 0);
   });
 
+  test('a progress file is described before it replaces anything', () {
+    final peek = ProgressPeek.of(
+      jsonEncode({
+        'v': 8,
+        'words': {'a|b': {'stage': 1}},
+        'done': ['a1-l1'],
+      }),
+    );
+    expect(peek.version, 8);
+    expect(peek.words, 1);
+    expect(peek.lessons, 1);
+
+    expect(() => ProgressPeek.of('not json'), throwsA(isA<FormatException>()));
+    expect(
+      () => ProgressPeek.of(jsonEncode({'v': 99})),
+      throwsA(isA<FormatException>()),
+    );
+    expect(
+      () => ProgressPeek.of(jsonEncode({'v': 0})),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   testWidgets('stats and favourites screens', (tester) async {
     final levels = [levelA1()];
     final store = Store(MemoryStorage(), levels: levels);

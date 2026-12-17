@@ -22,6 +22,7 @@ class MainActivity : FlutterActivity() {
     private var player: MediaPlayer? = null
     private var notificationChannel: MethodChannel? = null
     private var pendingPermission: MethodChannel.Result? = null
+    private var pendingOpen: MethodChannel.Result? = null
 
     /** What a notification tap asked the app to open, handed to Dart once. */
     private var launchTarget: String? = null
@@ -134,6 +135,26 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "masar/files")
             .setMethodCallHandler { call, result ->
+                if (call.method == "openProgress") {
+                    if (pendingOpen != null) {
+                        result.error("busy", "A picker is already open", null)
+                        return@setMethodCallHandler
+                    }
+                    pendingOpen = result
+                    try {
+                        startActivityForResult(
+                            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "*/*"
+                            },
+                            9002
+                        )
+                    } catch (error: Exception) {
+                        pendingOpen = null
+                        result.error("no_picker", error.message, null)
+                    }
+                    return@setMethodCallHandler
+                }
                 if (call.method != "saveProgress") {
                     result.notImplemented()
                     return@setMethodCallHandler
@@ -188,6 +209,36 @@ class MainActivity : FlutterActivity() {
         pendingPermission?.success(granted)
         pendingPermission = null
         if (granted && Reminder.enabled(this)) Reminder.apply(this)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == 9002) {
+            val result = pendingOpen
+            pendingOpen = null
+            val uri = data?.data
+            if (result == null) {
+                super.onActivityResult(requestCode, resultCode, data)
+                return
+            }
+            if (resultCode != RESULT_OK || uri == null) {
+                result.success(null)
+                return
+            }
+            try {
+                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                if (bytes == null) {
+                    result.error("read_failed", "The file could not be read", null)
+                } else if (bytes.size > 4_000_000) {
+                    result.error("too_big", "That file is too large", null)
+                } else {
+                    result.success(String(bytes, Charsets.UTF_8))
+                }
+            } catch (error: Exception) {
+                result.error("read_failed", error.message, null)
+            }
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {

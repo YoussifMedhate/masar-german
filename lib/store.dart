@@ -481,6 +481,11 @@ class Store extends ChangeNotifier {
   /// The whole progress file as text, for the export button.
   String exportJson() => _encode();
 
+  /// What a progress file holds, read without touching the progress on the
+  /// phone, so the import screen can say what it is about to replace things
+  /// with before he agrees.
+  static ProgressPeek peek(String raw) => ProgressPeek.of(raw);
+
   /// Replaces everything with a pasted progress file. Throws [FormatException]
   /// when the text is not one this version understands.
   Future<void> importJson(String raw) async {
@@ -979,4 +984,36 @@ class Store extends ChangeNotifier {
       '${date.year.toString().padLeft(4, '0')}-'
       '${date.month.toString().padLeft(2, '0')}-'
       '${date.day.toString().padLeft(2, '0')}';
+}
+
+/// A progress file's shape, read without applying it.
+class ProgressPeek {
+  const ProgressPeek({
+    required this.version,
+    required this.words,
+    required this.lessons,
+  });
+
+  final int version;
+  final int words;
+  final int lessons;
+
+  static ProgressPeek of(String raw) {
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map<String, Object?>) {
+      throw const FormatException('مش ملف تقدم');
+    }
+    final version = decoded['v'];
+    if (version is! num || version < 1) {
+      throw const FormatException('الملف مش من مسار ألماني');
+    }
+    if (version > Store.progressVersion) {
+      throw const FormatException('الملف من نسخة أحدث من التطبيق');
+    }
+    return ProgressPeek(
+      version: version.toInt(),
+      words: (decoded['words'] as Map<String, Object?>? ?? const {}).length,
+      lessons: (decoded['done'] as List<Object?>? ?? const []).length,
+    );
+  }
 }

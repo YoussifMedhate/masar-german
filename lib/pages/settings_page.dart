@@ -69,16 +69,45 @@ class SettingsPage extends StatelessWidget {
     }
   }
 
-  Future<void> _import(BuildContext context) async {
-    final controller = TextEditingController();
+  /// Opens the phone's file picker and imports the chosen progress file.
+  Future<void> _importFile(BuildContext context) async {
+    String? text;
+    try {
+      text = await const MethodChannel('masar/files').invokeMethod<String>(
+        'openProgress',
+      );
+    } catch (_) {
+      if (context.mounted) {
+        toast(context, 'مقدرناش نفتح ملفات الموبايل. الصق النص بدل كده.');
+      }
+      return;
+    }
+    if (text == null || text.trim().isEmpty) return;
+    final peek = ProgressPeek.of(text);
+    if (!context.mounted) return;
+    await _import(
+      context,
+      initial: text,
+      caption:
+          'الملف فيه ${counted(peek.words, one: 'كلمة واحدة', two: 'كلمتين', few: 'كلمات', many: 'كلمة')} '
+          'و${counted(peek.lessons, one: 'درس واحد', two: 'درسين', few: 'دروس', many: 'درس')} خلصتها.',
+    );
+  }
+
+  Future<void> _import(
+    BuildContext context, {
+    String? initial,
+    String? caption,
+  }) async {
+    final controller = TextEditingController(text: initial ?? '');
     await masarSheet<void>(
       context,
       (sheet) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SectionHead(
+          SectionHead(
             'استيراد تقدم',
-            caption: 'الصق النص اللي نسخته من «صدّر تقدمي»',
+            caption: caption ?? 'الصق النص اللي نسخته من «صدّر تقدمي»',
           ),
           const SizedBox(height: 10),
           Container(
@@ -381,6 +410,15 @@ class SettingsPage extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => _importFile(context),
+                icon: const Icon(Icons.folder_open_rounded, size: 18),
+                label: const Text('استورد من ملف'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(42),
+                ),
               ),
               const SizedBox(height: 10),
               MasarButton(
