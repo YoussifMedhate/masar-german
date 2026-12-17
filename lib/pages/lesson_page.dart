@@ -44,6 +44,7 @@ class LessonPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = context.c;
     final done = store.isDone(lesson.id);
+    final unseen = store.newWordsOf(lesson).length;
     return Scaffold(
       appBar: masarBar(),
       body: PageList(
@@ -77,7 +78,9 @@ class LessonPage extends StatelessWidget {
           const SizedBox(height: 12),
           SectionHead(
             'كلمات الدرس',
-            caption: '${lesson.words.length} كلمة هتدخل المراجعة بعد الاختبار',
+            caption: unseen == 0
+                ? '${lesson.words.length} كلمة — كلهم دخلوا المراجعة'
+                : '${lesson.words.length} كلمة · $unseen لسه جديدة',
           ),
           const SizedBox(height: 10),
           for (final word in lesson.words) ...[
@@ -86,16 +89,22 @@ class LessonPage extends StatelessWidget {
           ],
           const SizedBox(height: 16),
           MasarButton(
-            done ? 'اختبرني على كلمات الدرس تاني' : 'خلصت الدرس — اختبرني',
+            !done
+                ? 'خلصت الدرس — اختبرني'
+                : unseen > 0
+                ? 'اختبرني على $unseen كلمة جديدة'
+                : 'اختبرني على كلمات الدرس تاني',
             icon: Icons.checklist_rounded,
             expand: true,
             onPressed: () => _recall(context),
           ),
           const SizedBox(height: 8),
           Text(
-            done
-                ? 'الدرس ده متسجل إنك خلصته. الاختبار بيعيد ترتيب مواعيد كلماته.'
-                : 'الاختبار 5 أسئلة على كلمات الدرس، وبيبدأ منه جدول المراجعة.',
+            !done
+                ? 'الاختبار 8 أسئلة عشوائية من كلمات الدرس. اللي تجاوب عليه صح بيدخل جدول المراجعة، واللي ما اتسألش بيفضل جديد.'
+                : unseen > 0
+                ? 'لسه $unseen كلمة ما اتسألتش. اختبرهم عشان يدخلوا جدول المراجعة.'
+                : 'الدرس متسجل إنك خلصته. الاختبار بيعيد ترتيب مواعيد كلماته.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, height: 1.7, color: m.muted),
           ),

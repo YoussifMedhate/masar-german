@@ -1,5 +1,7 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
-import 'package:masar_german/content.dart';
+import 'helpers.dart';
 import 'package:masar_german/quiz.dart';
 import 'package:masar_german/store.dart';
 
@@ -11,7 +13,7 @@ void main() {
     final store = Store(
       MemoryStorage(seed),
       clock: () => clock,
-      levels: const [levelA1],
+      levels: [levelA1],
     );
     return store;
   }
@@ -19,39 +21,43 @@ void main() {
   final first = levelA1.lessons[0];
   final second = levelA1.lessons[1];
 
-  test('a finished lesson seeds the schedule from the recall check', () async {
+  test('a finished lesson seeds the schedule from the words the check asked',
+      () async {
     final store = fresh();
     await store.load();
-    await store.completeLesson(second, missed: {'bitte', 'nein'});
+    final right = second.words[0];
+    final missed = second.words[1];
+    await store.completeLesson(second, correct: [right], missed: [missed]);
 
     expect(store.isDone(second.id), isTrue);
     expect(store.doneCount(levelA1.lessons), 1);
+    expect(store.words.length, 2, reason: 'only the two asked words get a card');
 
-    final right = store.words['${second.id}|Hallo']!;
-    expect(right.stage, 1);
-    expect(right.due, DateTime(2026, 12, 18, 20));
+    final rightState = store.words[Store.wordKey(right)]!;
+    expect(rightState.stage, 1);
+    expect(rightState.due, DateTime(2026, 12, 18, 20));
 
-    final missed = store.words['${second.id}|bitte']!;
-    expect(missed.stage, 0);
-    expect(missed.due, DateTime(2026, 12, 17, 20));
-    expect(store.dueCount(levelA1.lessons), 2);
+    final missedState = store.words[Store.wordKey(missed)]!;
+    expect(missedState.stage, 0);
+    expect(missedState.due, DateTime(2026, 12, 17, 20));
+    expect(store.dueCount(levelA1.lessons), 1);
   });
 
   test('a right answer moves the word to the next gap', () async {
     final store = fresh();
     await store.load();
-    await store.completeLesson(first);
-
     final word = first.words.first;
-    final state = store.words[Store.keyOf(first, word)]!;
+    await store.completeLesson(first, correct: [word]);
+
+    final state = store.words[Store.wordKey(word)]!;
     expect(state.stage, 1);
 
     clock = DateTime(2026, 12, 18, 20);
-    await store.review(first, word, correct: true);
+    await store.review(word, correct: true);
     expect(state.stage, 2);
     expect(state.due, DateTime(2026, 12, 21, 20));
 
-    await store.review(first, word, correct: true);
+    await store.review(word, correct: true);
     expect(state.stage, 3);
     expect(state.due, DateTime(2026, 12, 25, 20));
   });
@@ -59,13 +65,13 @@ void main() {
   test('a wrong answer sends the word back to the start', () async {
     final store = fresh();
     await store.load();
-    await store.completeLesson(first);
     final word = first.words.first;
-    final state = store.words[Store.keyOf(first, word)]!;
+    await store.completeLesson(first, correct: [word]);
+    final state = store.words[Store.wordKey(word)]!;
 
     clock = DateTime(2026, 12, 20, 20);
-    await store.review(first, word, correct: true);
-    await store.review(first, word, correct: false);
+    await store.review(word, correct: true);
+    await store.review(word, correct: false);
 
     expect(state.stage, 0);
     expect(state.wrong, 1);
@@ -75,15 +81,16 @@ void main() {
   test('the streak counts days in a row', () async {
     final store = fresh();
     await store.load();
-    await store.completeLesson(first);
+    final word = first.words.first;
+    await store.completeLesson(first, correct: [word]);
     expect(store.streak, 1);
 
     clock = DateTime(2026, 12, 18, 9);
-    await store.review(first, first.words.first, correct: true);
+    await store.review(word, correct: true);
     expect(store.streak, 2);
 
     clock = DateTime(2026, 12, 20, 9);
-    await store.review(first, first.words.first, correct: true);
+    await store.review(word, correct: true);
     expect(store.streak, 1);
   });
 
@@ -92,16 +99,16 @@ void main() {
     final store = Store(
       storage,
       clock: () => DateTime(2026, 12, 17, 20),
-      levels: const [levelA1],
+      levels: [levelA1],
     );
     await store.load();
-    await store.completeLesson(first);
+    await store.completeLesson(first, correct: first.words);
     await store.setAppearance('dark');
 
     final again = Store(
       storage,
       clock: () => DateTime(2026, 12, 18, 21),
-      levels: const [levelA1],
+      levels: [levelA1],
     );
     await again.load();
     expect(again.isDone(first.id), isTrue);
@@ -114,16 +121,20 @@ void main() {
     final store = Store(
       MemoryStorage(),
       clock: () => DateTime(2026, 12, 17, 20),
-      levels: const [levelA1],
+      levels: [levelA1],
     );
     await store.load();
-    await store.completeLesson(first, missed: {'lesen'});
+    await store.completeLesson(
+      first,
+      correct: first.words.take(3),
+      missed: [first.words[3]],
+    );
     final exported = store.exportJson();
 
     final other = Store(
       MemoryStorage(),
       clock: () => DateTime(2026, 12, 17, 20),
-      levels: const [levelA1],
+      levels: [levelA1],
     );
     await other.load();
     await other.importJson(exported);
@@ -150,10 +161,11 @@ void main() {
     expect(store.doneLessons, isEmpty);
   });
 
-  test('the recall check asks five questions with one right answer', () {
+  test('the recall check asks four-option questions with one right answer', () {
     final questions = buildQuestions(
       targets: [for (final word in first.words) Target(first, word)],
       pool: levelA1.allWords,
+      random: Random(3),
     );
     expect(questions.length, 5);
     for (final question in questions) {
@@ -161,7 +173,5 @@ void main() {
       expect(question.options.toSet().length, question.options.length);
       expect(question.options.length, 4);
     }
-    expect(questions.first.germanFirst, isTrue);
-    expect(questions[1].germanFirst, isFalse);
   });
 }

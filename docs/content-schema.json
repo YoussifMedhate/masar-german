@@ -1,11 +1,13 @@
 {
-  "$comment": "Content schema for Masar German (مسار ألماني). One level per file. Fields marked required must be present; nothing else is allowed to change the shape without telling the app agent first.",
+  "$comment": "Content schema for Masar German (مسار ألماني). One level per file. word.de, word.ar, word.example and word.exampleAr are required for every word. The fields marked (optional) in the word block may be present or absent: omit a field rather than guess it, and a file without them loads exactly as before. Nothing else changes shape without telling the app agent first.",
   "schemaVersion": 1,
   "level": {
     "code": "A1",
     "title": "A1 — البداية",
     "line": "من أول حرف لحد امتحان A1 كامل.",
-    "lessons": ["<Lesson> ... in teaching order"]
+    "lessons": [
+      "<Lesson> ... in teaching order"
+    ]
   },
   "lesson": {
     "id": "a1-l10",
@@ -13,9 +15,15 @@
     "title": "تصريف الأفعال المنتظمة",
     "subtitle": "Konjugation",
     "goal": "تصرف أي فعل عادي في المضارع من غير ما تفكر.",
-    "videos": ["<Video> ... at least one, the first one is the main video"],
-    "notes": ["<Note> ... 2 to 4 blocks"],
-    "words": ["<Word> ... 10 to 14 words"]
+    "videos": [
+      "<Video> ... at least one, the first one is the main video"
+    ],
+    "notes": [
+      "<Note> ... 2 to 4 blocks"
+    ],
+    "words": [
+      "<Word> ... 10 to 14 words"
+    ]
   },
   "video": {
     "id": "CxPWSjxfpBE",
@@ -34,7 +42,21 @@
     "de": "spielen",
     "ar": "يلعب",
     "example": "Ich spiele Fußball.",
-    "exampleAr": "أنا بلعب كورة."
+    "exampleAr": "أنا بلعب كورة.",
+    "wordType": "noun | verb | adjective | adverb | preposition | pronoun | conjunction | number | phrase (optional)",
+    "plural": "die Tische — nouns only, with its article (optional)",
+    "verb": {
+      "present3": "er hilft",
+      "praeteritum": "half",
+      "perfekt": "hat geholfen",
+      "auxiliary": "haben — verbs only (optional)"
+    },
+    "preposition": "auf — the fixed preposition a verb or adjective takes, real collocations only (optional)",
+    "case": "Akkusativ | Dativ | Genitiv — only alongside preposition (optional)",
+    "redemittel": [
+      "Ich warte auf den Bus.",
+      "at most two ready-made phrases (optional)"
+    ]
   },
   "rules": {
     "ids": "Lesson ids are <levelcode lowercased>-l<number>, e.g. a1-l10, a2-l3, b1-l1. They must be unique inside the level and never reused.",
@@ -85,18 +107,60 @@
       }
     ],
     "words": [
-      {"de": "spielen", "ar": "يلعب", "example": "Ich spiele Fußball.", "exampleAr": "أنا بلعب كورة."},
-      {"de": "trinken", "ar": "يشرب", "example": "Er trinkt Wasser.", "exampleAr": "هو بيشرب مية."},
-      {"de": "kaufen", "ar": "يشتري", "example": "Wir kaufen Brot.", "exampleAr": "إحنا بنشتري عيش."},
-      {"de": "sagen", "ar": "يقول"},
-      {"de": "suchen", "ar": "يدور على"},
-      {"de": "brauchen", "ar": "يحتاج"},
-      {"de": "warten", "ar": "يستنى"},
-      {"de": "reisen", "ar": "يسافر"},
-      {"de": "kochen", "ar": "يطبخ"},
-      {"de": "putzen", "ar": "ينضف"},
-      {"de": "tanzen", "ar": "يرقص"},
-      {"de": "öffnen", "ar": "يفتح"}
+      {
+        "de": "spielen",
+        "ar": "يلعب",
+        "example": "Ich spiele Fußball.",
+        "exampleAr": "أنا بلعب كورة."
+      },
+      {
+        "de": "trinken",
+        "ar": "يشرب",
+        "example": "Er trinkt Wasser.",
+        "exampleAr": "هو بيشرب مية."
+      },
+      {
+        "de": "kaufen",
+        "ar": "يشتري",
+        "example": "Wir kaufen Brot.",
+        "exampleAr": "إحنا بنشتري عيش."
+      },
+      {
+        "de": "sagen",
+        "ar": "يقول"
+      },
+      {
+        "de": "suchen",
+        "ar": "يدور على"
+      },
+      {
+        "de": "brauchen",
+        "ar": "يحتاج"
+      },
+      {
+        "de": "warten",
+        "ar": "يستنى"
+      },
+      {
+        "de": "reisen",
+        "ar": "يسافر"
+      },
+      {
+        "de": "kochen",
+        "ar": "يطبخ"
+      },
+      {
+        "de": "putzen",
+        "ar": "ينضف"
+      },
+      {
+        "de": "tanzen",
+        "ar": "يرقص"
+      },
+      {
+        "de": "öffnen",
+        "ar": "يفتح"
+      }
     ]
   }
 }

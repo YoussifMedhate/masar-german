@@ -145,7 +145,14 @@ class Store extends ChangeNotifier {
 
   DateTime get now => _clock();
 
-  static String keyOf(Lesson lesson, Word word) => '${lesson.id}|${word.de}';
+  /// A word's identity is the word itself, not the lesson it showed up in, so
+  /// the same word and meaning in three lessons is one card with one schedule.
+  /// Homographs that mean different things (ihr = you plural, ihr = her/their)
+  /// stay separate cards, which is why the meaning is part of the identity.
+  static String wordKey(Word word) => '${_norm(word.de)}#${_norm(word.ar)}';
+
+  static String _norm(String value) =>
+      value.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
 
   Lesson? lessonOf(String id) {
     for (final l in lessons) {
@@ -158,7 +165,7 @@ class Store extends ChangeNotifier {
 
   /// The one file format this app reads and writes. Bump it only with a
   /// migration; the importer refuses anything newer.
-  static const progressVersion = 1;
+  static const progressVersion = 2;
 
   Future<void> load() async {
     final raw = await _storage.read();
@@ -184,12 +191,45 @@ class Store extends ChangeNotifier {
     for (final day in (data['days'] as List<Object?>? ?? const [])) {
       if (day is String) studyDays.add(day);
     }
+    final version = (data['v'] as num?)?.toInt() ?? 1;
     final rawWords = (data['words'] as Map<String, Object?>?) ?? const {};
     rawWords.forEach((key, value) {
-      if (value is Map<String, Object?>) {
-        words[key] = WordState.fromJson(value);
-      }
+      if (value is! Map<String, Object?>) return;
+      final moved = version >= 2 ? key : _migrateKey(key);
+      if (moved == null) return;
+      _mergeState(words, moved, WordState.fromJson(value));
     });
+  }
+
+  /// Version 1 keyed a word by `lessonId|German`, which gave the same word one
+  /// card per lesson. Move those cards onto the word's own identity, keeping
+  /// the furthest-along schedule when two lessons had it.
+  String? _migrateKey(String oldKey) {
+    final at = oldKey.lastIndexOf('|');
+    final german = _norm(at < 0 ? oldKey : oldKey.substring(at + 1));
+    for (final lesson in lessons) {
+      for (final word in lesson.words) {
+        if (_norm(word.de) == german) return wordKey(word);
+      }
+    }
+    return null;
+  }
+
+  static void _mergeState(
+    Map<String, WordState> into,
+    String key,
+    WordState state,
+  ) {
+    final existing = into[key];
+    if (existing == null) {
+      into[key] = state;
+      return;
+    }
+    final furthest = state.stage > existing.stage ? state : existing;
+    existing.stage = furthest.stage;
+    existing.due = furthest.due;
+    if (state.right > existing.right) existing.right = state.right;
+    if (state.wrong > existing.wrong) existing.wrong = state.wrong;
   }
 
   void _clearProgress() {
@@ -248,26 +288,34 @@ class Store extends ChangeNotifier {
     return null;
   }
 
-  List<DueWord> dueQueue(List<Lesson> of, {int limit = 12}) {
+  /// One entry per word, not per lesson: a word repeated across lessons is a
+  /// single card. [limit] is only for showing a short list; a review session
+  /// passes nothing so every due word is asked.
+  List<DueWord> dueQueue(List<Lesson> of, {int? limit}) {
     final queue = <DueWord>[];
+    final seen = <String>{};
     final current = now;
     for (final lesson in of) {
       for (final word in lesson.words) {
-        final state = words[keyOf(lesson, word)];
+        if (!seen.add(wordKey(word))) continue;
+        final state = words[wordKey(word)];
         if (state == null) continue;
         if (!state.due.isAfter(current)) queue.add(DueWord(lesson, word, state));
       }
     }
     queue.sort((a, b) => a.state.due.compareTo(b.state.due));
-    return queue.length > limit ? queue.sublist(0, limit) : queue;
+    final cap = limit ?? queue.length;
+    return queue.length > cap ? queue.sublist(0, cap) : queue;
   }
 
   int dueCount(List<Lesson> of) {
     final current = now;
+    final seen = <String>{};
     var count = 0;
     for (final lesson in of) {
       for (final word in lesson.words) {
-        final state = words[keyOf(lesson, word)];
+        if (!seen.add(wordKey(word))) continue;
+        final state = words[wordKey(word)];
         if (state != null && !state.due.isAfter(current)) count++;
       }
     }
@@ -276,9 +324,11 @@ class Store extends ChangeNotifier {
 
   DateTime? nextDue(List<Lesson> of) {
     DateTime? next;
+    final seen = <String>{};
     for (final lesson in of) {
       for (final word in lesson.words) {
-        final state = words[keyOf(lesson, word)];
+        if (!seen.add(wordKey(word))) continue;
+        final state = words[wordKey(word)];
         if (state == null || !state.due.isAfter(now)) continue;
         if (next == null || state.due.isBefore(next)) next = state.due;
       }
@@ -286,15 +336,34 @@ class Store extends ChangeNotifier {
     return next;
   }
 
-  /// Seeds the schedule from the recall check at the end of a lesson: words he
-  /// got right come back after a day, the ones he missed come back today.
-  Future<void> completeLesson(Lesson lesson, {Set<String> missed = const {}}) async {
+  /// The lesson's words that have never been asked: no card, no schedule.
+  List<Word> newWordsOf(Lesson lesson) {
+    final seen = <String>{};
+    return [
+      for (final word in lesson.words)
+        if (words[wordKey(word)] == null && seen.add(wordKey(word))) word,
+    ];
+  }
+
+  /// Seeds the schedule from the recall check at the end of a lesson: the words
+  /// the check actually asked and he got right come back after a day, the ones
+  /// he missed come back today, and the words it never asked stay new.
+  Future<void> completeLesson(
+    Lesson lesson, {
+    Iterable<Word> correct = const [],
+    Iterable<Word> missed = const [],
+  }) async {
     doneLessons.add(lesson.id);
     final current = now;
+    final rightKeys = {for (final word in correct) wordKey(word)};
+    final missedKeys = {for (final word in missed) wordKey(word)};
     for (final word in lesson.words) {
-      final key = keyOf(lesson, word);
+      final key = wordKey(word);
       final existing = words[key];
-      final missedThisOne = missed.contains(word.de);
+      final wasRight = rightKeys.contains(key);
+      final missedThisOne = missedKeys.contains(key);
+      // Never asked: no card, no credit, still new for the next round.
+      if (!wasRight && !missedThisOne) continue;
       if (existing == null) {
         words[key] = WordState(
           stage: missedThisOne ? 0 : 1,
@@ -325,8 +394,8 @@ class Store extends ChangeNotifier {
 
   /// One review answer. Right moves the word to the next gap; wrong sends it
   /// back to the start and it returns later the same day.
-  Future<void> review(Lesson lesson, Word word, {required bool correct}) async {
-    final key = keyOf(lesson, word);
+  Future<void> review(Word word, {required bool correct}) async {
+    final key = wordKey(word);
     final state = words[key] ?? WordState(stage: 0, due: now);
     final current = now;
     if (correct) {

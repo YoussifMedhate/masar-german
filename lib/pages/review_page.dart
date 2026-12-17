@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../design.dart';
@@ -5,9 +7,12 @@ import '../quiz.dart';
 import '../store.dart';
 
 class ReviewPage extends StatelessWidget {
-  const ReviewPage(this.store, {super.key});
+  const ReviewPage(this.store, {this.random, super.key});
 
   final Store store;
+
+  /// Only tests pass this, so the session's questions stay reproducible.
+  final Random? random;
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +97,11 @@ class ReviewPage extends StatelessWidget {
                   expand: true,
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => ReviewSessionPage(store, due),
+                      builder: (_) => ReviewSessionPage(
+                        store,
+                        due,
+                        random: random,
+                      ),
                     ),
                   ),
                 ),
@@ -103,34 +112,25 @@ class ReviewPage extends StatelessWidget {
         if (due.isNotEmpty) ...[
           const SizedBox(height: 20),
           SectionHead(
-            'الكلمات المستحقة',
-            caption: due.length == 1 ? 'كلمة واحدة' : '${due.length} كلمات',
+            'المستحق النهاردة',
+            caption: 'من غير ما تبانلك الإجابة',
           ),
           const SizedBox(height: 10),
-          for (final entry in due.take(10)) ...[
+          for (final row in _grouped(due)) ...[
             Panel(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(
                 children: [
-                  Expanded(
-                    child: Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Text(
-                        entry.word.de,
-                        textAlign: TextAlign.right,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: m.inkColor,
-                        ),
-                      ),
-                    ),
-                  ),
+                  Pill('${row.count}', dense: true),
                   const SizedBox(width: 10),
-                  Flexible(
-                    child: Text(
-                      entry.word.ar,
-                      style: TextStyle(fontSize: 12.5, color: m.muted),
+                  Expanded(
+                    child: MixedText(
+                      'الدرس ${row.number} — ${row.title}',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: m.inkColor,
+                      ),
                     ),
                   ),
                 ],
@@ -138,6 +138,11 @@ class ReviewPage extends StatelessWidget {
             ),
             const SizedBox(height: 6),
           ],
+          const SizedBox(height: 4),
+          Text(
+            'الكلمات نفسها مخفية لحد ما تبدأ الجلسة، عشان تفتكرها من دماغك مش من الشاشة.',
+            style: TextStyle(fontSize: 12, height: 1.7, color: m.faint),
+          ),
         ],
         const SizedBox(height: 16),
         const SectionHead(
@@ -183,6 +188,24 @@ class ReviewPage extends StatelessWidget {
     );
   }
 
+  /// The due words grouped by lesson. Only the lesson and the count are shown,
+  /// never the word, so the page cannot spoil the answers.
+  static List<({int number, String title, int count})> _grouped(
+    List<DueWord> due,
+  ) {
+    final byLesson = <String, ({int number, String title, int count})>{};
+    for (final entry in due) {
+      final id = entry.lesson.id;
+      final existing = byLesson[id];
+      byLesson[id] = (
+        number: entry.lesson.number,
+        title: entry.lesson.title,
+        count: (existing?.count ?? 0) + 1,
+      );
+    }
+    return byLesson.values.toList()..sort((a, b) => a.number - b.number);
+  }
+
   static String _when(DateTime date, DateTime now) {
     final days = DateTime(date.year, date.month, date.day)
         .difference(DateTime(now.year, now.month, now.day))
@@ -195,10 +218,13 @@ class ReviewPage extends StatelessWidget {
 }
 
 class ReviewSessionPage extends StatelessWidget {
-  const ReviewSessionPage(this.store, this.due, {super.key});
+  const ReviewSessionPage(this.store, this.due, {this.random, super.key});
 
   final Store store;
   final List<DueWord> due;
+
+  /// Only tests pass this, so the questions stay reproducible.
+  final Random? random;
 
   @override
   Widget build(BuildContext context) {
@@ -206,6 +232,7 @@ class ReviewSessionPage extends StatelessWidget {
       targets: [for (final entry in due) Target(entry.lesson, entry.word)],
       pool: [for (final lesson in store.lessons) ...lesson.words],
       max: due.length,
+      random: random ?? Random(),
     );
     return Scaffold(
       appBar: masarBar(),
@@ -214,14 +241,10 @@ class ReviewSessionPage extends StatelessWidget {
         doneLabel: 'خلصت — رجعني',
         onDone: (right, missed) async {
           for (final question in right) {
-            final lesson = question.target.lesson;
-            if (lesson == null) continue;
-            await store.review(lesson, question.word, correct: true);
+            await store.review(question.word, correct: true);
           }
           for (final question in missed) {
-            final lesson = question.target.lesson;
-            if (lesson == null) continue;
-            await store.review(lesson, question.word, correct: false);
+            await store.review(question.word, correct: false);
           }
           if (context.mounted) Navigator.of(context).pop();
         },

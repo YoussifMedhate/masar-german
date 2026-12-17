@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:masar_german/content_loader.dart';
 import 'package:masar_german/design.dart';
 import 'package:masar_german/main.dart';
+import 'package:masar_german/pages/level_check_page.dart';
 import 'package:masar_german/pages/level_page.dart';
 import 'package:masar_german/model.dart';
 import 'package:masar_german/pages/levels_page.dart';
@@ -123,7 +125,10 @@ void main() {
 
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('ابدأ امتحان المستوى'));
+    // Seeded, so the random questions in the golden do not change every run.
+    await tester.pumpWidget(
+      app(LevelCheckPage(store, levels[2], random: Random(9))),
+    );
     await tester.pumpAndSettle();
     await shoot('15_b1_check');
   });

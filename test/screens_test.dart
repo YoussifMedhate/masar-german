@@ -1,13 +1,17 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
-import 'package:masar_german/content.dart';
+import 'helpers.dart';
 import 'package:masar_german/design.dart';
 import 'package:masar_german/main.dart';
 import 'package:masar_german/pages/level_page.dart';
+import 'package:masar_german/pages/level_check_page.dart';
 import 'package:masar_german/pages/levels_page.dart';
-import 'package:masar_german/quiz.dart';
+import 'package:masar_german/pages/recall_page.dart';
+import 'package:masar_german/pages/review_page.dart';
 import 'package:masar_german/store.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -57,11 +61,14 @@ Future<Store> seeded() async {
   final store = Store(
     MemoryStorage(),
     clock: () => DateTime(2026, 12, 17, 20),
-    levels: const [levelA1],
+    levels: [levelA1],
   );
   await store.load();
-  await store.completeLesson(levelA1.lessons[0]);
-  await store.completeLesson(levelA1.lessons[1], missed: {'bitte', 'nein'});
+  await store.completeLesson(levelA1.lessons[0], correct: levelA1.lessons[0].words);
+  final missed = levelA1.lessons[1].words
+      .where((word) => word.de == 'bitte' || word.de == 'nein')
+      .toList();
+  await store.completeLesson(levelA1.lessons[1], missed: missed);
   return store;
 }
 
@@ -103,13 +110,6 @@ void main() {
         : find.descendant(of: find.byType(inside), matching: finder);
   }
 
-  Future<void> openA1(WidgetTester tester) async {
-    await tester.tap(navItem('المستويات'));
-    await tester.pumpAndSettle();
-    await tester.tap(mixed('A1 — البداية', inside: LevelsPage).first);
-    await tester.pumpAndSettle();
-  }
-
   testWidgets('home light', (tester) async {
     await start(tester, HomeShell(await seeded()));
     await shoot(tester, '01_home_light');
@@ -144,37 +144,64 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, -700));
       await tester.pumpAndSettle();
     }
-    await tester.tap(find.text('خلصت الدرس — اختبرني'));
-    await tester.pumpAndSettle();
-    final question = buildQuestions(
-      targets: [
-        for (final word in levelA1.lessons[2].words)
-          Target(levelA1.lessons[2], word),
-      ],
-      pool: [...levelA1.lessons[2].words, ...levelA1.allWords],
-    ).first;
+    expect(find.text('خلصت الدرس — اختبرني'), findsOneWidget);
+  });
+
+  testWidgets('recall check', (tester) async {
+    final store = await seeded();
+    final lesson = levelA1.lessons[2];
+    await start(tester, RecallPage(store, lesson, random: Random(5)));
+    final question =
+        RecallPage.buildCheck(store, lesson, random: Random(5)).first;
     await tester.tap(find.text(question.options[question.answer]));
     await tester.pumpAndSettle();
     await shoot(tester, '07_recall');
   });
 
   testWidgets('level check', (tester) async {
-    await start(tester, HomeShell(await seeded()));
-    await openA1(tester);
-    await tester.tap(find.text('ابدأ امتحان المستوى'));
-    await tester.pumpAndSettle();
+    // Seeded, so the random questions in the golden do not change every run.
+    final store = await seeded();
+    await start(tester, LevelCheckPage(store, levelA1, random: Random(4)));
     await shoot(tester, '08_level_check');
   });
 
   testWidgets('review', (tester) async {
-    await start(tester, HomeShell(await seeded()));
+    // The session asks random questions, so it is seeded for the golden.
+    final store = await seeded();
+    await start(tester, HomeShell(store));
     await tester.tap(navItem('المراجعة'));
     await tester.pumpAndSettle();
     await shoot(tester, '09_review');
 
+    await tester.pumpWidget(app(ReviewPage(store, random: Random(2))));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ المراجعة'));
     await tester.pumpAndSettle();
     await shoot(tester, '10_review_session');
+  });
+
+  testWidgets('level check result', (tester) async {
+    // Answer every question wrong, so the result screen shows the weak lessons.
+    final store = await seeded();
+    final questions = LevelCheckPage.buildCheck(levelA1, random: Random(4));
+    await start(tester, LevelCheckPage(store, levelA1, random: Random(4)));
+    for (var i = 0; i < questions.length; i++) {
+      final question = questions[i];
+      final wrong = question.options.firstWhere((o) => o != question.correct);
+      await tester.tap(find.text(wrong).first);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.text(i + 1 < questions.length ? 'التالي' : 'شوف النتيجة'),
+      );
+      await tester.pumpAndSettle();
+    }
+    for (var i = 0;
+        i < 12 && find.text('خلصت — ارجع للمستوى').evaluate().isEmpty;
+        i++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+      await tester.pumpAndSettle();
+    }
+    await shoot(tester, '16_check_result');
   });
 
   testWidgets('settings', (tester) async {

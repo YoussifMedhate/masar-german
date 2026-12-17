@@ -15,11 +15,16 @@ recall check at the end, and a spaced review schedule that brings the words back
   import rules.
 - **Every video is a real Shehata Deutsch video** from the matching playlist, with the
   video's own title and duration.
-- **Lesson flow**: watch (opens YouTube) → read the grammar notes → mark done →
-  a 5-question recall check built from that lesson's words → the words enter the
-  review schedule.
+- **Lesson flow**: watch (opens YouTube) → read the grammar notes → a recall
+  check of up to 8 questions drawn at random from the lesson's words. Only the
+  words the check actually asked and he got right enter the review schedule;
+  the rest stay new, and the lesson page offers another round for them.
 - **Spaced review**: right answers move a word to 1 day, 3 days, 7 days, 16 days,
   35 days. A wrong answer sends it back to the start and it returns after 6 hours.
+  A word has one identity (`headword + meaning`), so the same word repeated in
+  three lessons is one card with one schedule, while a homograph such as `sein`
+  (verb) and `sein` (possessive) stays two cards. The review page hides the word
+  and its meaning until the session starts, and a session asks every due word.
 - **Progress**: per lesson, per level, words tracked, streak in days.
 - **Offline**: everything but the videos works with no network. Progress is one
   JSON file in the app's support directory.
@@ -29,13 +34,11 @@ recall check at the end, and a spaced review schedule that brings the words back
 ```
 assets/content/       a1.json, a2.json, b1.json — one file per level
 docs/                 content-schema.json (the frozen shape the packs are written to)
-tool/export_a1.dart   writes assets/content/a1.json from lib/content.dart
 lib/
   main.dart            app shell: startup, theme, bottom navigation
   content_loader.dart  reads the level files, parses off the UI isolate
   design.dart         design tokens and shared widgets lifted from Masar
   model.dart          Video, Word, Note, Lesson, Level (+ fromJson)
-  content.dart        the A1 path in Dart; the source of a1.json
   store.dart          progress, spaced schedule, persistence, active level
   quiz.dart           question building and the quiz runner
   pages/
@@ -48,7 +51,9 @@ lib/
     level_check_page.dart  the 12-question level check
     settings_page.dart appearance, progress, sources, reset
 test/
+  helpers.dart        loads the level files off disk, so tests read the real content
   store_test.dart     scheduling, streak, persistence
+  learning_loop_test.dart  proofs for the learning-loop rules below
   screens_test.dart   golden screenshots of the real screens
 ```
 
@@ -63,6 +68,19 @@ flutter build apk --release --target-platform android-arm64   # 19.5 MB arm64 AP
 The release build turns off R8 shrinking (`isMinifyEnabled = false`) and the
 release lint pass because the build box has about 2 GB of RAM. The Dart side is still
 AOT compiled and tree shaken.
+
+## Learning-loop rules the code enforces
+
+1. A lesson check asks random questions from every word in the lesson, never the
+   same first five, and finishing a lesson does not mark untested words learned.
+2. The level check samples one random word from every lesson in the level,
+   shuffles twelve of them, varies each run, and reports the lessons behind the
+   misses. Missed words go back into the review schedule.
+3. The review page shows only which lessons are due and how many words, never
+   the words themselves.
+4. One word, one card: see the identity note above.
+
+`test/learning_loop_test.dart` proves each of these.
 
 ## Adding a level
 

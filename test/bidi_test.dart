@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:masar_german/content.dart';
+import 'helpers.dart';
 import 'package:masar_german/design.dart';
 import 'package:material_ui/material_ui.dart';
 

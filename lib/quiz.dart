@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'design.dart';
@@ -33,45 +35,40 @@ class Question {
   bool get optionsGerman => !germanFirst;
 }
 
-/// Builds a recall check: German to meaning on even questions, meaning to
-/// German on odd ones, with three distractors taken from the words around it.
-/// Deterministic, so the same lesson always asks the same check.
+/// Builds a recall check: questions drawn at random from [targets], German to
+/// meaning or meaning to German at random, with three random distractors from
+/// [pool]. Pass a seeded [random] to make a test reproducible; the app passes
+/// a fresh one so no two checks ask the same questions in the same order.
 List<Question> buildQuestions({
   required List<Target> targets,
   required List<Word> pool,
   int max = 5,
+  Random? random,
 }) {
+  final rng = random ?? Random(0);
+  final shuffled = [...targets]..shuffle(rng);
   final questions = <Question>[];
   final asked = <String>{};
-  for (var i = 0; i < targets.length && questions.length < max; i++) {
-    final target = targets[i];
+  for (final target in shuffled) {
+    if (questions.length >= max) break;
     final word = target.word;
     if (!asked.add(word.de)) continue;
-    final germanFirst = i.isEven;
+    final germanFirst = rng.nextBool();
     final correct = germanFirst ? word.ar : word.de;
+    final seen = <String>{correct};
     final distractors = <String>[];
     for (final other in pool) {
-      if (other.de == word.de) continue;
       final text = germanFirst ? other.ar : other.de;
-      if (text == correct || distractors.contains(text)) continue;
-      distractors.add(text);
+      if (seen.add(text)) distractors.add(text);
     }
-    final picked = <String>[];
-    if (distractors.isNotEmpty) {
-      final start = i % distractors.length;
-      for (var k = 0; k < distractors.length && picked.length < 3; k++) {
-        picked.add(distractors[(start + k) % distractors.length]);
-      }
-    }
-    final options = [...picked];
-    final at = options.isEmpty ? 0 : i % (options.length + 1);
-    options.insert(at, correct);
+    distractors.shuffle(rng);
+    final options = [...distractors.take(3), correct]..shuffle(rng);
     questions.add(
       Question(
         target: target,
         germanFirst: germanFirst,
         options: options,
-        answer: at,
+        answer: options.indexOf(correct),
       ),
     );
   }
@@ -83,12 +80,17 @@ class QuizRunner extends StatefulWidget {
     required this.questions,
     required this.onDone,
     this.doneLabel = 'خلصت',
+    this.summaryExtra,
     super.key,
   });
 
   final List<Question> questions;
   final void Function(List<Question> right, List<Question> missed) onDone;
   final String doneLabel;
+
+  /// Extra content for the result screen, such as a weak-lesson breakdown.
+  final Widget Function(List<Question> right, List<Question> missed)?
+  summaryExtra;
 
   @override
   State<QuizRunner> createState() => _QuizRunnerState();
@@ -283,6 +285,10 @@ class _QuizRunnerState extends State<QuizRunner> {
             ),
             const SizedBox(height: 6),
           ],
+          const SizedBox(height: 12),
+        ],
+        if (widget.summaryExtra != null) ...[
+          widget.summaryExtra!(right, missed),
           const SizedBox(height: 12),
         ],
         MasarButton(
