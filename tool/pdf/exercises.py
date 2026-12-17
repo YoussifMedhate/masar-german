@@ -170,13 +170,19 @@ def word_items(level: Level, index: int, count: int = 10) -> list[Item]:
     items: list[Item] = []
     seen: set[str] = set()
 
-    def add(kind: str, prompt: str, answer: str, source: str) -> None:
+    def add(kind: str, prompt: str, answer: str, source: str) -> Item | None:
+        """Add one item, or return None when it duplicates an earlier one.
+
+        Callers must use the returned item rather than items[-1]: a duplicate
+        is dropped here, and items[-1] would then be somebody else's item.
+        """
         key = source.strip().lower() or f"{kind}|{prompt}"
         if key in seen:
-            return
+            return None
         seen.add(key)
         marked, missing = level.translate(prompt, index)
         items.append(Item(kind, marked, answer, "words", missing, key))
+        return items[-1]
 
     # 1. gap fill from the word's own example sentence
     for word in words:
@@ -187,8 +193,9 @@ def word_items(level: Level, index: int, count: int = 10) -> list[Item]:
         pattern = re.compile(rf"\b{re.escape(target)}\w*\b", re.IGNORECASE)
         if not pattern.search(example):
             continue
-        add("فراغ", pattern.sub("_____", example, count=1), target, example)
-        items[-1].ltr = True
+        item = add("فراغ", pattern.sub("_____", example, count=1), target, example)
+        if item is not None:
+            item.ltr = True
         if len(items) >= 4:
             break
 
@@ -221,23 +228,23 @@ def word_items(level: Level, index: int, count: int = 10) -> list[Item]:
         rng.shuffle(shuffled)
         if shuffled == parts:
             continue
-        add("ترتيب", " / ".join(shuffled), example, example)
-        items[-1].ltr = True
-        items[-1].label = "رتّب الكلمات:"
+        item = add("ترتيب", " / ".join(shuffled), example, example)
+        if item is not None:
+            item.ltr = True
 
     # 4. translation: the Arabic example back into German
     for word in words:
         if len(items) >= count:
             break
         if word.get("exampleAr") and word.get("example"):
-            add("ترجمة", f"ترجم: «{word['exampleAr']}»", word["example"], word["example"])
+            add("ترجمة", f"«{word['exampleAr']}»", word["example"], word["example"])
 
     # Anything still short is filled with the German word for its meaning,
     # which is the one item the word list can always support.
     for word in words:
         if len(items) >= count:
             break
-        add("ترجمة", f"اكتب بالألماني: «{word['ar']}»", word["de"], f"word|{word.get('de')}")
+        add("ترجمة", f"«{word['ar']}»", word["de"], f"word|{word.get('de')}")
 
     return items[:count]
 

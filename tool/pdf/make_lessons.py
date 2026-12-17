@@ -340,11 +340,24 @@ def exercises_html(level_name: str, index: int, lesson: dict | None = None) -> s
     #: Every item that is not a plain gap fill starts with its operation, so
     #: the reader never has to guess what to do with it.
     OPERATIONS = {"ترتيب": "رتّب:", "ترجمة": "ترجم:", "اختيار": "اختار:"}
+    #: Wording an item may already carry for its own operation. It is stripped
+    #: so the renderer's label is the only one on the line: an item that came
+    #: with «رتّب الكلمات:» or «ترجم:» printed its operation twice otherwise.
+    OWN = {
+        "ترتيب": ("رتّب الكلمات:", "رتّب:", "رتّب الجملة:"),
+        "ترجمة": ("ترجم:", "اكتب بالألماني:", "ترجم للعربي:"),
+        "اختيار": ("اختار:", "اختر:"),
+    }
 
     def render(item) -> str:
         operation = OPERATIONS.get(item.kind, "")
-        label = f"<span class='ex-label'>{item.label}</span>" if item.label else ""
         prompt = item.prompt
+        label_text = item.label or ""
+        for wording in OWN.get(item.kind, ()):
+            prompt = prompt.replace(wording, "").strip()
+            if label_text.strip() in (wording, wording.rstrip(":")):
+                label_text = ""
+        label = f"<span class='ex-label'>{label_text}</span>" if label_text else ""
         # A gap at the start of a line is a neutral run: without an RTL mark
         # the bidi algorithm pushes it to the far end of the line.
         if prompt.startswith("_____"):
