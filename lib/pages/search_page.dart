@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../design.dart';
+import '../export.dart';
 import '../model.dart';
 import '../store.dart';
 import 'lesson_page.dart';
@@ -38,8 +39,10 @@ class _SearchPageState extends State<SearchPage> {
           word.exampleAr ?? '',
           word.plural ?? '',
           ...word.redemittel,
-        ].join(' ').toLowerCase();
-        if (haystack.contains(text)) {
+        ].join(' ');
+        // Normalised on both sides: «الميعاد» finds «المعاد», and «strasse»
+        // finds «Straße».
+        if (matchesSearch(haystack, text)) {
           hits.add((lesson: lesson, word: word));
         }
       }
@@ -52,8 +55,8 @@ class _SearchPageState extends State<SearchPage> {
     final hits = <({Lesson lesson, Note note})>[];
     for (final lesson in widget.store.reviewLessons) {
       for (final note in lesson.notes) {
-        final haystack = [note.title, ...note.lines].join(' ').toLowerCase();
-        if (haystack.contains(text)) {
+        final haystack = [note.title, ...note.lines].join(' ');
+        if (matchesSearch(haystack, text)) {
           hits.add((lesson: lesson, note: note));
         }
       }

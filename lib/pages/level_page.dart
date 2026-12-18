@@ -9,7 +9,9 @@ import 'mock_exam_page.dart';
 import 'lesson_page.dart';
 import 'level_check_page.dart';
 import 'passport_page.dart';
+import 'pairs_page.dart';
 import 'reading_entry.dart';
+import 'shadow_page.dart';
 import 'placement_page.dart';
 import 'themes_page.dart';
 
@@ -69,6 +71,63 @@ class LevelPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 ReadingEntry(store: store, levelCode: level.code),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Panel(
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(builder: (_) => const PairsPage()),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.hearing_rounded, size: 18, color: m.accent),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'أزواج متشابهة',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: m.inkColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Panel(
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ShadowPage(
+                              store: store,
+                              levelCode: level.code,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.mic_rounded, size: 18, color: m.accent),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'ترديد',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: m.inkColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 12),
                 Panel(
                   child: Column(

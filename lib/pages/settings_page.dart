@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design.dart';
+import '../export.dart';
 import 'my_words_page.dart';
 import '../notifications.dart';
 import '../store.dart';
@@ -67,6 +68,30 @@ class SettingsPage extends StatelessWidget {
       }
     } catch (_) {
       if (context.mounted) toast(context, 'مقدرناش نصدّر الملف. جرّب تاني.');
+    }
+  }
+
+  /// Writes his whole word pool as a file Anki can import.
+  Future<void> _exportAnki(BuildContext context) async {
+    final notes = ankiNoteCount(store);
+    if (notes == 0) {
+      toast(context, 'مفيش كلمات تتصدّر لسه.');
+      return;
+    }
+    try {
+      final saved = await const MethodChannel('masar/files').invokeMethod<String>(
+        'saveProgress',
+        {'name': ankiFileName, 'text': ankiExport(store)},
+      );
+      if (!context.mounted) return;
+      toast(
+        context,
+        saved == null
+            ? 'مقدرناش نحفظ ملف Anki.'
+            : 'اتحفظ $notes كارت في: $saved',
+      );
+    } catch (_) {
+      if (context.mounted) toast(context, 'مقدرناش نصدّر ملف Anki. جرّب تاني.');
     }
   }
 
@@ -385,6 +410,15 @@ class SettingsPage extends StatelessWidget {
                 onPressed: () => _exportFile(context),
                 icon: const Icon(Icons.save_alt_rounded, size: 18),
                 label: const Text('صدّر التقدم كملف'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(42),
+                ),
+              ),
+              const SizedBox(height: 6),
+              OutlinedButton.icon(
+                onPressed: () => _exportAnki(context),
+                icon: const Icon(Icons.ios_share_rounded, size: 18),
+                label: const Text('صدّر الكلمات لـ Anki'),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(42),
                 ),

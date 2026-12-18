@@ -11,7 +11,6 @@ import 'package:masar_german/model.dart';
 import 'package:masar_german/pages/level_page.dart';
 import 'package:masar_german/pages/book_pages_page.dart';
 import 'package:masar_german/pages/grammar_page.dart';
-import 'package:masar_german/pages/home_page.dart';
 import 'package:masar_german/pages/level_check_page.dart';
 import 'package:masar_german/pages/daily_plan_page.dart';
 import 'package:masar_german/content_loader.dart';
@@ -23,7 +22,10 @@ import 'package:masar_german/pages/mock_exam_page.dart';
 import 'package:masar_german/pages/my_words_page.dart';
 import 'package:masar_german/pages/lesson_page.dart';
 import 'package:masar_german/pages/levels_page.dart';
+import 'package:masar_german/pages/pairs_page.dart';
 import 'package:masar_german/pages/passport_page.dart';
+import 'package:masar_german/pages/settings_page.dart';
+import 'package:masar_german/pages/shadow_page.dart';
 import 'package:masar_german/pages/practice_page.dart';
 import 'package:masar_german/pages/reading_page.dart';
 import 'package:masar_german/pages/reading_text_page.dart';
@@ -886,7 +888,9 @@ void main() {
     }
     expect(store.trackedWords, 4);
 
-    await start(tester, HomePage(store));
+    // The shell, not the bare page: it is what the app shows, and it renders
+    // the Arabic the way the shipped screens do.
+    await start(tester, HomeShell(store));
     expect(find.text('كلمات في المراجعة'), findsOneWidget);
     expect(find.text('4'), findsWidgets);
     await shoot(tester, '56_home_word_count');
@@ -904,5 +908,36 @@ void main() {
       findsOneWidget,
     );
     await shoot(tester, '57_stats_word_count');
+  });
+
+  testWidgets('minimal pairs round', (tester) async {
+    await start(tester, PairsPage(random: Random(4)));
+    // The round counter is a plain Text, but the number is built from the
+    // shuffled list, so match the part that never changes.
+    expect(find.textContaining('الجولة'), findsOneWidget);
+    await shoot(tester, '58_pairs_round');
+  });
+
+  testWidgets('shadowing list', (tester) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    await start(tester, ShadowPage(store: store, levelCode: 'A1'));
+    await shoot(tester, '59_shadow_list');
+  });
+
+  testWidgets('settings offers the Anki export', (tester) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    await start(tester, SettingsPage(store));
+    await tester.scrollUntilVisible(find.text('صدّر الكلمات لـ Anki'), 300);
+    expect(find.text('صدّر الكلمات لـ Anki'), findsOneWidget);
   });
 }
