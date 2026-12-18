@@ -673,6 +673,7 @@ class Store extends ChangeNotifier {
     CheckpointResult result,
   ) async {
     checkpoints[unitKey(levelCode, unit)] = result;
+    _markStudied();
     await save();
     notifyListeners();
   }
@@ -737,6 +738,7 @@ class Store extends ChangeNotifier {
 
   Future<void> saveExam(ExamAttempt attempt) async {
     examAttempt = attempt;
+    if (attempt.answers.isNotEmpty) _markStudied();
     await save();
     notifyListeners();
   }
@@ -817,6 +819,11 @@ class Store extends ChangeNotifier {
     ];
   }
 
+  /// A day of work is a day he finished a lesson or answered something in it.
+  /// Opening the app, leaving it open, or reading a screen never marks a day:
+  /// the streak is meant to describe work, not time spent.
+  void _markStudied() => studyDays.add(dayKey(now));
+
   /// Seeds the schedule from the recall check at the end of a lesson: the words
   /// the check actually asked and he got right come back after a day, the ones
   /// he missed come back today, and the words it never asked stay new.
@@ -826,6 +833,7 @@ class Store extends ChangeNotifier {
     Iterable<Word> missed = const [],
   }) async {
     doneLessons.add(lesson.id);
+    _markStudied();
     final current = now;
     final rightKeys = {for (final word in correct) wordKey(word)};
     final missedKeys = {for (final word in missed) wordKey(word)};
@@ -949,6 +957,7 @@ class Store extends ChangeNotifier {
     }
     state.lastAt = current;
     state.lastCorrect = correct;
+    _markStudied();
     await save();
     notifyListeners();
   }
@@ -961,6 +970,7 @@ class Store extends ChangeNotifier {
     required int total,
   }) async {
     reading[textId] = ReadingResult(correct: correct, total: total, at: now);
+    _markStudied();
     await save();
     notifyListeners();
   }

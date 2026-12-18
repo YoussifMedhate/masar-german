@@ -73,7 +73,10 @@ class StatsPage extends StatelessWidget {
                   ),
           ),
           const SizedBox(height: 12),
-          const SectionHead('الأيام والمراجعة'),
+          const SectionHead(
+            'الأيام والمراجعة',
+            caption: 'اليوم بيتحسب لو خلصت حصة أو جاوبت سؤال. فتح التطبيق لوحده مش يوم شغل.',
+          ),
           const SizedBox(height: 6),
           Panel(
             child: Column(
@@ -83,7 +86,7 @@ class StatsPage extends StatelessWidget {
                   '${store.studyDays.length}',
                 ),
                 row(
-                  'أطول سلسلة متتابعة',
+                  'أيام ورا بعض فيها شغل',
                   counted(
                     store.streak,
                     one: 'يوم واحد',

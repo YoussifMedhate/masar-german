@@ -301,7 +301,7 @@ class _Stats extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: _Stat(
-            label: 'سلسلة أيام',
+            label: 'أيام شغل ورا بعض',
             value: '${store.streak}',
             icon: Icons.local_fire_department_outlined,
           ),

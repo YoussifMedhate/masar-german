@@ -7,7 +7,7 @@ String str(Object? raw) => raw is String ? raw : '';
 
 /// The version the About panel shows. A test compares it with pubspec.yaml, so
 /// it cannot drift behind the build the way "الإصدار 1.3.0" did.
-const appVersion = '1.20.1';
+const appVersion = '1.20.2';
 
 const _isoStart = '\u2066';
 const _isoEnd = '\u2069';

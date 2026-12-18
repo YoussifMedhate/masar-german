@@ -343,7 +343,7 @@ class SettingsPage extends StatelessWidget {
               ),
               _row(context, 'كلمات في المراجعة', '${store.trackedWords}'),
               _row(context, 'كلمات ثابتة', '${store.settledWords}'),
-              _row(context, 'سلسلة أيام', '${store.streak}'),
+              _row(context, 'أيام شغل ورا بعض', '${store.streak}'),
               _row(
                 context,
                 'ملاحظات مكتوبة',
