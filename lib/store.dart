@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'exam.dart';
 import 'fsrs.dart';
 import 'model.dart';
+import 'reading.dart';
 
 /// Where the learner's progress is kept. Tests swap in [MemoryStorage].
 abstract class Storage {
@@ -302,6 +303,9 @@ class Store extends ChangeNotifier {
   /// entry has never been measured, which is not the same as being due.
   final Map<String, GrammarState> grammar = {};
 
+  /// The last result of each graded text, by text id.
+  final Map<String, ReadingResult> reading = {};
+
   /// Words he starred to keep close, keyed the same way as [words].
   final Set<String> favourites = {};
   final Set<String> studyDays = {};
@@ -357,6 +361,17 @@ class Store extends ChangeNotifier {
   }
 
   void _apply(Map<String, Object?> data) {
+    reading.clear();
+    final readingRaw = data['reading'];
+    if (readingRaw is Map) {
+      for (final entry in readingRaw.entries) {
+        if (entry.value is Map) {
+          reading['${entry.key}'] = ReadingResult.fromJson(
+            (entry.value as Map).cast<String, Object?>(),
+          );
+        }
+      }
+    }
     appearance = (data['appearance'] as String?) ?? 'system';
     final stored = data['activeLevel'] as String?;
     if (stored != null && levelByCode(stored) != null) activeLevel = stored;
@@ -489,6 +504,8 @@ class Store extends ChangeNotifier {
     'days': studyDays.toList()..sort(),
     'words': {for (final e in words.entries) e.key: e.value.toJson()},
     'grammar': {for (final e in grammar.entries) e.key: e.value.toJson()},
+    if (reading.isNotEmpty)
+      'reading': {for (final e in reading.entries) e.key: e.value.toJson()},
     'notes': notes,
     'skills': skills,
     'startLessons': startLessons,
@@ -932,6 +949,18 @@ class Store extends ChangeNotifier {
     }
     state.lastAt = current;
     state.lastCorrect = correct;
+    await save();
+    notifyListeners();
+  }
+
+  /// Records how a graded text went. Only the last attempt is kept: the list
+  /// shows what he did most recently, not an average of guesses.
+  Future<void> recordReading(
+    String textId, {
+    required int correct,
+    required int total,
+  }) async {
+    reading[textId] = ReadingResult(correct: correct, total: total, at: now);
     await save();
     notifyListeners();
   }

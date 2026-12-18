@@ -1,7 +1,7 @@
 name: masar_german
 description: "مسار ألماني — تعلم الألمانية من الصفر بالعربي."
 publish_to: none
-version: 1.19.1+29
+version: 1.20.0+30
 
 environment:
   sdk: ^3.14.0
@@ -42,6 +42,7 @@ flutter:
     - assets/content/a2.json
     - assets/content/b1.json
     - assets/content/extra_words.json
+    - assets/content/reading.json
 
 dependency_overrides:
   # Newer releases of these plugins pull in `jni`, which makes the Android

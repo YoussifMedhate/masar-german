@@ -9,6 +9,7 @@ import 'mock_exam_page.dart';
 import 'lesson_page.dart';
 import 'level_check_page.dart';
 import 'passport_page.dart';
+import 'reading_entry.dart';
 import 'placement_page.dart';
 import 'themes_page.dart';
 
@@ -66,6 +67,8 @@ class LevelPage extends StatelessWidget {
                   line: level.line,
                   eyebrow: '$done من ${counted(content.length, one: 'درس واحد', two: 'درسين', few: 'دروس', many: 'درسًا')} خلصتها',
                 ),
+                const SizedBox(height: 12),
+                ReadingEntry(store: store, levelCode: level.code),
                 const SizedBox(height: 12),
                 Panel(
                   child: Column(

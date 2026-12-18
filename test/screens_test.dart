@@ -23,6 +23,9 @@ import 'package:masar_german/pages/lesson_page.dart';
 import 'package:masar_german/pages/levels_page.dart';
 import 'package:masar_german/pages/passport_page.dart';
 import 'package:masar_german/pages/practice_page.dart';
+import 'package:masar_german/pages/reading_page.dart';
+import 'package:masar_german/pages/reading_text_page.dart';
+import 'package:masar_german/reading.dart';
 import 'package:masar_german/pages/recall_page.dart';
 import 'package:masar_german/pages/rule_practice_page.dart';
 import 'package:masar_german/pages/tasks_page.dart';
@@ -733,5 +736,68 @@ void main() {
       findsOneWidget,
     );
     await shoot(tester, '47_book_no_file');
+  });
+
+  testWidgets('graded texts of a level', (tester) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    await store.recordReading('a1-lesen-1', correct: 3, total: 3);
+    final texts = await readingTexts();
+    await start(
+      tester,
+      ReadingPage(store: store, levelCode: 'A1', texts: texts['A1']!),
+    );
+    await shoot(tester, '48_reading_list');
+  });
+
+  testWidgets('a reading text with its questions', (tester) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    final texts = await readingTexts();
+    await start(
+      tester,
+      ReadingTextPage(store: store, text: texts['A1']!.first),
+    );
+    await shoot(tester, '49_reading_text');
+  });
+
+  testWidgets('a reading text after checking the answers', (tester) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    final texts = await readingTexts();
+    final text = texts['A1']!.first;
+    await start(tester, ReadingTextPage(store: store, text: text));
+    // Two right, one wrong: the card has to show both, and the reason.
+    for (var i = 0; i < text.questions.length; i++) {
+      final right = text.questions[i].answer;
+      final pick = i == text.questions.length - 1
+          ? (right + 1) % text.questions[i].options.length
+          : right;
+      final option = find.text(text.questions[i].options[pick]);
+      await tester.scrollUntilVisible(option, 260);
+      await tester.tap(option.last);
+      await tester.pumpAndSettle();
+    }
+    final check = find.text('صحّح الإجابات');
+    await tester.scrollUntilVisible(check, 260);
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+    final scrollable = find.byType(ListView);
+    await tester.drag(scrollable, const Offset(0, -500));
+    await tester.pumpAndSettle();
+    await shoot(tester, '50_reading_result');
+    expect(store.reading[text.id]?.total, text.questions.length);
   });
 }
