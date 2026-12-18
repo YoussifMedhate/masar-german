@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="docs/banner.png" alt="Masar German — مسار ألماني" width="100%">
+  <img src="docs/banner.png" alt="Masar German, مسار ألماني" width="100%">
 
-  <h3>مسار ألماني — Masar German</h3>
+  <h3>مسار ألماني · Masar German</h3>
 
   <p><em>A German course for Arabic speakers, from the alphabet to a B1 mock exam, as an Android app.</em></p>
 
@@ -10,7 +10,8 @@
     <img src="https://img.shields.io/badge/Flutter-3.50.3-02569B?logo=flutter" alt="Flutter 3.50.3">
     <img src="https://img.shields.io/badge/platform-Android-3DDC84?logo=android" alt="Android">
     <img src="https://img.shields.io/badge/tests-223%20passing-127A5B" alt="223 tests passing">
-    <img src="https://img.shields.io/github/last-commit/YoussifMedhate/masar-german-flutter" alt="last commit">
+    <img src="https://img.shields.io/github/last-commit/YoussifMedhate/masar-german" alt="last commit">
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-127A5B" alt="MIT license"></a>
   </p>
 </div>
 
@@ -197,9 +198,11 @@ only network call in the app is opening a video.
 - Android SDK with the platform Flutter expects; an arm64 device or emulator.
 - No NDK and no API keys: the app talks to nothing.
 
-**Run the tests, then build the APK**
+**Get the code, run the tests, then build the APK**
 
 ```bash
+git clone https://github.com/YoussifMedhate/masar-german.git
+cd masar-german
 flutter pub get
 flutter test                                                  # 223 tests
 flutter build apk --release --target-platform android-arm64    # ~10.9 MB
@@ -310,7 +313,7 @@ questions, and `extra_words.json` holds the themed word sets.
 223 tests in 31 files. Most of them are behavioural: they drive a real `Store`
 through lessons, reviews, imports and restores and assert what the learner would
 see. Screen tests render the actual screens at phone size and compare them with
-the golden images in `test/goldens/` — the same images this README uses.
+the golden images in `test/goldens/`, the same images this README uses.
 
 ```bash
 flutter test                        # the whole suite
@@ -392,6 +395,8 @@ state and links straight to the system settings that fix it.
 
 ## Author
 
-Built by **Youssif Medhate** — [@YoussifMedhate](https://github.com/YoussifMedhate).
+Built by **Youssif Medhate** ([@YoussifMedhate](https://github.com/YoussifMedhate)).
 
-Repository: [YoussifMedhate/masar-german-flutter](https://github.com/YoussifMedhate/masar-german-flutter)
+Repository: [YoussifMedhate/masar-german](https://github.com/YoussifMedhate/masar-german)
+
+Released under the MIT license. See [LICENSE](LICENSE).
