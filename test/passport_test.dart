@@ -152,4 +152,27 @@ void main() {
       expect(passportDate(DateTime(2027, 1, 3)), '3 يناير 2027');
     });
   });
+
+  group('the lesson count on the card', () {
+    test('is the number of lessons the unit page marks done', () async {
+      final store = fresh();
+      await store.load();
+      final unit = a1.units.first;
+      final lessons = a1.lessonsOf(unit);
+
+      var evidence = unitEvidence(store, a1, unit);
+      expect(evidence.lessonsDone, 0);
+
+      await store.completeLesson(lessons.first);
+      await store.completeLesson(lessons[2]);
+      evidence = unitEvidence(store, a1, unit);
+      expect(evidence.lessonsDone, 2);
+      // Same source as the unit page's per-lesson pill: the lessons he finished.
+      expect(
+        lessons.where((lesson) => store.isDone(lesson.id)).length,
+        evidence.lessonsDone,
+      );
+      expect(evidence.lessonsTotal, lessons.length);
+    });
+  });
 }

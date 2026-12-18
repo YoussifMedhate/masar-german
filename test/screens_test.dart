@@ -528,7 +528,11 @@ void main() {
     await shoot(tester, '39_passport_empty');
   });
 
-  testWidgets('passport with evidence', (tester) async {
+  /// One fixture behind every passport screenshot: a saved checkpoint, some
+  /// review answers, a finished exam, and one lesson of unit 1 actually done.
+  /// The card's lesson count and the unit page's per-lesson states must agree,
+  /// and the only way to keep them agreeing is to render both from this.
+  Future<Store> passportSeeded() async {
     final store = await passportStore();
     final unit = levelA1.units.first;
     await store.saveCheckpoint(
@@ -542,6 +546,7 @@ void main() {
       }, DateTime(2026, 12, 12)),
     );
     final lessons = levelA1.lessonsOf(unit);
+    await store.completeLesson(lessons.first);
     for (final word in lessons.first.words.take(6)) {
       await store.review(word, correct: true);
     }
@@ -561,26 +566,34 @@ void main() {
         },
       ),
     );
+    return store;
+  }
+
+  testWidgets('passport with evidence', (tester) async {
+    final store = await passportSeeded();
     await start(tester, PassportPage(store, focus: 'A1'));
     await shoot(tester, '40_passport_a1');
-    await tester.drag(find.byType(ListView).first, const Offset(0, -700));
+    // The card and the unit page read the same lesson records: one lesson of
+    // this unit is done, so the card says 1 of 6 here and the unit page marks
+    // exactly one lesson «خلصته».
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is MixedText &&
+            widget.value == 'الدروس اللي خلصتها في الوحدة: 1 من 6',
+      ),
+      findsOneWidget,
+    );
+    // Stop where unit 1's own card is fully in frame: this shot is the one
+    // that has to agree with the unit page's per-lesson states.
+    await tester.drag(find.byType(ListView).first, const Offset(0, -430));
     await tester.pumpAndSettle();
     await shoot(tester, '41_passport_units');
   });
 
   testWidgets('passport unit page', (tester) async {
-    final store = await passportStore();
+    final store = await passportSeeded();
     final unit = levelA1.units.first;
-    await store.saveCheckpoint(
-      'A1',
-      unit,
-      CheckpointResult({
-        'hoeren': [4, 5],
-        'lesen': [3, 5],
-        'schreiben': [2, 4],
-      }, DateTime(2026, 12, 12)),
-    );
-    await store.completeLesson(levelA1.lessonsOf(unit).first);
     await start(tester, PassportPage(store, focus: 'A1'));
     await tester.tap(
       find
@@ -590,6 +603,12 @@ void main() {
           .first,
     );
     await tester.pumpAndSettle();
+    // One lesson done in the fixture, so exactly one lesson is marked done
+    // here — the same one the card counted.
+    expect(
+      find.byWidgetPredicate((widget) => widget is Pill && widget.label == 'خلصته'),
+      findsOneWidget,
+    );
     await shoot(tester, '42_passport_unit');
   });
 }
