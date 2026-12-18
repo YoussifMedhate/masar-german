@@ -915,6 +915,8 @@ void main() {
     // The round counter is a plain Text, but the number is built from the
     // shuffled list, so match the part that never changes.
     expect(find.textContaining('الجولة'), findsOneWidget);
+    // The meaning is on screen, spelled with its ب.
+    expect(find.text('ترابيزة'), findsWidgets);
     await shoot(tester, '58_pairs_round');
   });
 
