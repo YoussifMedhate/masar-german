@@ -166,6 +166,21 @@ class LessonSession {
   bool get isEmpty => videos.isEmpty && notes.isEmpty && words.isEmpty;
 }
 
+/// Where a lesson sits in the printed book of its level.
+///
+/// Both numbers are page numbers as the book counts them, read from the
+/// delivered PDF itself. A content file without them is a lesson the app has no
+/// book pages for, and the lesson page then shows no book control at all.
+class BookRange {
+  const BookRange({required this.start, required this.end});
+
+  final int start;
+  final int end;
+
+  /// «صفحة 12» for one page, «صفحة 12–14» for a spread.
+  String get label => start == end ? 'صفحة $start' : 'صفحة $start–$end';
+}
+
 class Lesson {
   const Lesson({
     required this.id,
@@ -176,9 +191,20 @@ class Lesson {
     required this.videos,
     required this.notes,
     required this.words,
+    this.book,
   });
 
   factory Lesson.fromJson(Map<String, Object?> json) => Lesson(
+    book: switch (json['book']) {
+      final Map<Object?, Object?> book =>
+        (book['start'] as num?) != null && (book['end'] as num?) != null
+            ? BookRange(
+                start: (book['start'] as num).toInt(),
+                end: (book['end'] as num).toInt(),
+              )
+            : null,
+      _ => null,
+    },
     id: '${json['id']}',
     number: (json['number'] as num?)?.toInt() ?? 0,
     title: '${json['title']}',
@@ -206,6 +232,9 @@ class Lesson {
   final List<Video> videos;
   final List<Note> notes;
   final List<Word> words;
+
+  /// This lesson's pages in the level's printed book, when the content has them.
+  final BookRange? book;
 
   Video get mainVideo => videos.first;
 

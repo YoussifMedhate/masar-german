@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../design.dart';
 import '../model.dart';
 import '../store.dart';
+import 'book_pages_page.dart';
 import 'practice_page.dart';
 import 'tasks_page.dart';
 import 'recall_page.dart';
@@ -26,6 +27,55 @@ Future<void> openVideo(BuildContext context, String url) async {
     }
   } catch (_) {
     if (context.mounted) toast(context, 'مقدرناش نفتح يوتيوب على الجهاز.');
+  }
+}
+
+
+/// The lesson's own pages in the printed book of its level.
+class _BookPanel extends StatelessWidget {
+  const _BookPanel({
+    required this.levelCode,
+    required this.book,
+    required this.onOpen,
+  });
+
+  final String levelCode;
+  final BookRange book;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = context.c;
+    return Panel(
+      onTap: onOpen,
+      child: Row(
+        children: [
+          Icon(Icons.menu_book_rounded, size: 20, color: m.accent),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'الحصة في كتاب $levelCode المطبوع',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: m.inkColor,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${book.label} · افتحها من هنا',
+                  style: TextStyle(fontSize: 11.5, color: m.muted),
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_left_rounded, size: 20, color: m.faint),
+        ],
+      ),
+    );
   }
 }
 
@@ -127,6 +177,18 @@ class _LessonPageState extends State<LessonPage> {
             line: lesson.goal,
             eyebrow: 'الدرس ${lesson.number} · ${lesson.subtitle}',
           ),
+          if (lesson.book case final book?) ...[
+            const SizedBox(height: 12),
+            _BookPanel(
+              levelCode: lesson.id.split('-').first.toUpperCase(),
+              book: book,
+              onOpen: () => openBookPages(
+                context,
+                levelCode: lesson.id.split('-').first.toUpperCase(),
+                range: book,
+              ),
+            ),
+          ],
           if (split) ...[
             const SizedBox(height: 12),
             _SessionStrip(
@@ -148,7 +210,8 @@ class _LessonPageState extends State<LessonPage> {
             SectionHead(
               'الفيديو',
               caption:
-                  '${current.videos.length} فيديو · ${_minutesOf(current)} من الشرح · '
+                  '${counted(current.videos.length, one: 'فيديو واحد', two: 'فيديوهين', few: 'فيديوهات', many: 'فيديو')} · '
+                  '${_minutesOf(current)} من الشرح · '
                   'شفت $watched من ${lesson.videos.length}',
             ),
             const SizedBox(height: 10),

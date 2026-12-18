@@ -23,6 +23,8 @@ class MainActivity : FlutterActivity() {
     private var notificationChannel: MethodChannel? = null
     private var pendingPermission: MethodChannel.Result? = null
     private var pendingOpen: MethodChannel.Result? = null
+    private var pendingBook: MethodChannel.Result? = null
+    private var pendingBookLevel: String = "A1"
 
     /** What a notification tap asked the app to open, handed to Dart once. */
     private var launchTarget: String? = null
@@ -133,6 +135,46 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "masar/book")
+            .setMethodCallHandler { call, result ->
+                val level = call.argument<String>("level") ?: ""
+                when (call.method) {
+                    "chosen" -> result.success(BookFile.name(this, level))
+                    "pick" -> {
+                        if (pendingBook != null) {
+                            result.error("busy", "A picker is already open", null)
+                            return@setMethodCallHandler
+                        }
+                        pendingBook = result
+                        pendingBookLevel = level
+                        try {
+                            startActivityForResult(
+                                Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                    addCategory(Intent.CATEGORY_OPENABLE)
+                                    type = "application/pdf"
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                                },
+                                9003
+                            )
+                        } catch (error: Exception) {
+                            pendingBook = null
+                            result.error("no_picker", error.message, null)
+                        }
+                    }
+                    "pages" -> {
+                        val start = call.argument<Int>("start") ?: 1
+                        val end = call.argument<Int>("end") ?: start
+                        try {
+                            result.success(BookFile.pages(this, level, start, end))
+                        } catch (error: Exception) {
+                            result.error("render_failed", error.message, null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "masar/files")
             .setMethodCallHandler { call, result ->
                 if (call.method == "openProgress") {
@@ -174,6 +216,18 @@ class MainActivity : FlutterActivity() {
     }
 
     /** The reminder's real state, so the settings screen never guesses. */
+
+    /** The file's own name, so the app can say which book it is holding. */
+    private fun displayName(uri: Uri): String {
+        contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            val index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+            if (index >= 0 && cursor.moveToFirst()) {
+                return cursor.getString(index)
+            }
+        }
+        return uri.lastPathSegment ?: "book.pdf"
+    }
+
     private fun status(): Map<String, Any> = mapOf(
         "enabled" to Reminder.enabled(this),
         "mode" to Reminder.mode(this),
@@ -212,6 +266,28 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == 9003) {
+            val result = pendingBook
+            pendingBook = null
+            val uri = data?.data
+            if (result == null) {
+                super.onActivityResult(requestCode, resultCode, data)
+                return
+            }
+            if (resultCode != RESULT_OK || uri == null) {
+                result.success(null)
+                return
+            }
+            try {
+                val level = pendingBookLevel
+                val name = displayName(uri)
+                BookFile.remember(this, level, uri, name)
+                result.success(name)
+            } catch (error: Exception) {
+                result.error("save_failed", error.message, null)
+            }
+            return
+        }
         if (requestCode == 9002) {
             val result = pendingOpen
             pendingOpen = null

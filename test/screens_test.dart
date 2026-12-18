@@ -7,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers.dart';
 import 'package:masar_german/design.dart';
 import 'package:masar_german/main.dart';
+import 'package:masar_german/model.dart';
 import 'package:masar_german/pages/level_page.dart';
+import 'package:masar_german/pages/book_pages_page.dart';
 import 'package:masar_german/pages/grammar_page.dart';
 import 'package:masar_german/pages/level_check_page.dart';
 import 'package:masar_german/pages/daily_plan_page.dart';
@@ -661,5 +663,75 @@ void main() {
       RulePracticePage(store, 'plural', exercises: items),
     );
     await shoot(tester, '45_rule_practice');
+  });
+
+  testWidgets('lesson page offers the lesson\'s own pages in the book', (
+    tester,
+  ) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    final lesson = levelA1.lessons.firstWhere((l) => l.book != null);
+    await start(tester, LessonPage(store, lesson));
+    final book = lesson.book!;
+    expect(find.text('الحصة في كتاب A1 المطبوع'), findsOneWidget);
+    expect(find.text('${book.label} · افتحها من هنا'), findsOneWidget);
+    await shoot(tester, '46_lesson_book_control');
+  });
+
+  testWidgets('a lesson with no book range shows no book control', (
+    tester,
+  ) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    final lesson = Lesson.fromJson({
+      'id': 'a1-l1',
+      'number': 1,
+      'title': levelA1.lessons.first.title,
+      'subtitle': levelA1.lessons.first.subtitle,
+      'goal': levelA1.lessons.first.goal,
+      'videos': const [],
+      'notes': const [],
+      'words': const [],
+    });
+    await start(tester, LessonPage(store, lesson));
+    expect(find.text('الحصة في كتاب A1 المطبوع'), findsNothing);
+  });
+
+  testWidgets('the book page names the file it is looking for', (tester) async {
+    // No book set on this device yet: the bridge answers with nothing.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('masar/book'), (
+          call,
+        ) async => null);
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(const MethodChannel('masar/book'), null),
+    );
+    await start(
+      tester,
+      const BookPagesPage(
+        levelCode: 'A1',
+        range: BookRange(start: 1, end: 2),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(
+      // The Latin level code sits inside its own isolate in the rendered run.
+      find.textContaining('محتاج تحدد ملف كتاب'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('masar-german-a1-lessons-exercises.pdf'),
+      findsOneWidget,
+    );
+    await shoot(tester, '47_book_no_file');
   });
 }
