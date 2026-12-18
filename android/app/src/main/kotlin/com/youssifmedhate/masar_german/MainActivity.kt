@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.Settings
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -24,6 +25,7 @@ class MainActivity : FlutterActivity() {
     private var pendingPermission: MethodChannel.Result? = null
     private var pendingOpen: MethodChannel.Result? = null
     private var pendingBook: MethodChannel.Result? = null
+    private var pendingShare: MethodChannel.Result? = null
     private var pendingBookLevel: String = "A1"
 
     /** What a notification tap asked the app to open, handed to Dart once. */
@@ -197,6 +199,45 @@ class MainActivity : FlutterActivity() {
                     }
                     return@setMethodCallHandler
                 }
+                if (call.method == "shareBackup") {
+                    val name = call.argument<String>("name")
+                    val text = call.argument<String>("text")
+                    if (name == null || text == null) {
+                        result.error("no_content", "Nothing to share", null)
+                        return@setMethodCallHandler
+                    }
+                    if (pendingShare != null) {
+                        result.error("busy", "A share sheet is already open", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val dir = File(cacheDir, "masar").apply { mkdirs() }
+                        val file = File(dir, name)
+                        file.writeText(text)
+                        val uri = FileProvider.getUriForFile(
+                            this,
+                            "$packageName.backups",
+                            file,
+                        )
+                        pendingShare = result
+                        startActivityForResult(
+                            Intent.createChooser(
+                                Intent(Intent.ACTION_SEND).apply {
+                                    type = "application/json"
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    putExtra(Intent.EXTRA_SUBJECT, name)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                },
+                                "نسخة احتياطية",
+                            ),
+                            9004,
+                        )
+                    } catch (error: Exception) {
+                        pendingShare = null
+                        result.error("share_failed", error.message, null)
+                    }
+                    return@setMethodCallHandler
+                }
                 if (call.method != "saveProgress") {
                     result.notImplemented()
                     return@setMethodCallHandler
@@ -213,6 +254,35 @@ class MainActivity : FlutterActivity() {
                     result.error("save_failed", error.message, null)
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "masar/backup")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    // Whether the phone's own Google backup is switched on,
+                    // read from the system setting. The app can see the switch
+                    // but cannot start a backup or say when the last one ran,
+                    // so it never claims either.
+                    "status" -> {
+                        val enabled = try {
+                            Settings.Secure.getInt(
+                                contentResolver,
+                                "backup_enabled",
+                                0,
+                            ) == 1
+                        } catch (_: Exception) {
+                            false
+                        }
+                        result.success(
+                            mapOf(
+                                "auto" to enabled,
+                                "sdk" to Build.VERSION.SDK_INT,
+                            )
+                        )
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
     }
 
     /** The reminder's real state, so the settings screen never guesses. */
@@ -286,6 +356,18 @@ class MainActivity : FlutterActivity() {
             } catch (error: Exception) {
                 result.error("save_failed", error.message, null)
             }
+            return
+        }
+        if (requestCode == 9004) {
+            val result = pendingShare
+            pendingShare = null
+            if (result == null) {
+                super.onActivityResult(requestCode, resultCode, data)
+                return
+            }
+            // RESULT_OK means the app he picked took the file. Anything else
+            // means he backed out, and then no copy left the phone.
+            result.success(resultCode == RESULT_OK)
             return
         }
         if (requestCode == 9002) {

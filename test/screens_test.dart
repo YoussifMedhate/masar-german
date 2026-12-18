@@ -9,6 +9,8 @@ import 'package:masar_german/design.dart';
 import 'package:masar_german/main.dart';
 import 'package:masar_german/model.dart';
 import 'package:masar_german/pages/level_page.dart';
+import 'package:masar_german/backup.dart';
+import 'package:masar_german/pages/backup_page.dart';
 import 'package:masar_german/pages/book_pages_page.dart';
 import 'package:masar_german/pages/grammar_page.dart';
 import 'package:masar_german/pages/level_check_page.dart';
@@ -931,6 +933,47 @@ void main() {
     await shoot(tester, '59_shadow_list');
   });
 
+  testWidgets('backup screen shows what really happened', (tester) async {
+    final store = await seeded();
+    final backups = MemoryBackups();
+    // The phone answers for itself on a real device; here it is told to say
+    // the Google backup is on, so the line has a real answer to render.
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('masar/backup'),
+      (call) async => {'auto': true, 'sdk': 34},
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('masar/backup'),
+        null,
+      ),
+    );
+    await backups.take(
+      store.exportJson(),
+      at: DateTime(2026, 12, 18, 9, 5, 0),
+      appVersion: appVersion,
+    );
+    await backups.take(
+      store.exportJson(),
+      at: DateTime(2026, 12, 18, 16, 40, 0),
+      appVersion: appVersion,
+    );
+    await start(
+      tester,
+      BackupPage(
+        store,
+        backups: backups,
+        clock: () => DateTime(2026, 12, 18, 17, 20),
+      ),
+    );
+    // No copy has left the app yet, so the screen says so instead of guessing
+    // a date, and it counts the two copies that are on the phone.
+    expect(find.text('لسه مفيش'), findsWidgets);
+    expect(find.text('2 من 5'), findsOneWidget);
+    expect(find.text('مفعّل في إعدادات الموبايل'), findsOneWidget);
+    await shoot(tester, '60_backup');
+  });
+
   testWidgets('settings offers the Anki export', (tester) async {
     final store = Store(
       MemoryStorage(),
@@ -941,5 +984,7 @@ void main() {
     await start(tester, SettingsPage(store));
     await tester.scrollUntilVisible(find.text('صدّر الكلمات لـ Anki'), 300);
     expect(find.text('صدّر الكلمات لـ Anki'), findsOneWidget);
+    // The backup screen is reachable from settings, above the plain export.
+    expect(find.text('النسخة الاحتياطية'), findsOneWidget);
   });
 }

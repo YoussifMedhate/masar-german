@@ -350,6 +350,11 @@ class Store extends ChangeNotifier {
   /// Where a placement test said he should start, per level code.
   final Map<String, String> startLessons = {};
   String appearance = 'system';
+
+  /// When he last took a copy of his progress off the phone, or null when he
+  /// never has. Only a real copy sets this: the screen says «لسه» until then
+  /// rather than claiming a backup that never happened.
+  DateTime? lastBackupAt;
   bool loaded = false;
 
   DateTime get now => _clock();
@@ -414,6 +419,7 @@ class Store extends ChangeNotifier {
       }
     }
     appearance = (data['appearance'] as String?) ?? 'system';
+    lastBackupAt = DateTime.tryParse('${data['lastBackup'] ?? ''}');
     final stored = data['activeLevel'] as String?;
     if (stored != null && levelByCode(stored) != null) activeLevel = stored;
     for (final id in (data['done'] as List<Object?>? ?? const [])) {
@@ -562,6 +568,7 @@ class Store extends ChangeNotifier {
     'notes': notes,
     'skills': skills,
     'startLessons': startLessons,
+    if (lastBackupAt != null) 'lastBackup': lastBackupAt!.toIso8601String(),
     if (xp > 0) 'xp': xp,
     if (xpAwards.isNotEmpty) 'xpAwards': xpAwards.toList()..sort(),
   });
@@ -609,6 +616,14 @@ class Store extends ChangeNotifier {
 
   /// The whole progress file as text, for the export button.
   String exportJson() => _encode();
+
+  /// Records that a copy of his progress really left the app, so the backup
+  /// screen can show the true date instead of guessing one.
+  Future<void> markBackup(DateTime at) async {
+    lastBackupAt = at;
+    await save();
+    notifyListeners();
+  }
 
   /// What a progress file holds, read without touching the progress on the
   /// phone, so the import screen can say what it is about to replace things

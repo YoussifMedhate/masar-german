@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The one folder the app shares out of: the backup it just wrote, and
+     nothing else. It lives in the cache folder, so Android clears it. -->
+<paths>
+    <cache-path name="masar_backups" path="masar/" />
+</paths>

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../design.dart';
 import '../export.dart';
+import 'backup_page.dart';
 import 'my_words_page.dart';
 import '../notifications.dart';
 import '../store.dart';
@@ -404,6 +405,19 @@ class SettingsPage extends StatelessWidget {
                 context,
                 'ملاحظات مكتوبة',
                 '${store.notes.length}',
+              ),
+              const SizedBox(height: 6),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => BackupPage(store),
+                  ),
+                ),
+                icon: const Icon(Icons.cloud_outlined, size: 18),
+                label: const Text('النسخة الاحتياطية'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(42),
+                ),
               ),
               const SizedBox(height: 6),
               OutlinedButton.icon(

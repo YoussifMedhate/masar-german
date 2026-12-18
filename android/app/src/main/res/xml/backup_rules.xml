@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's own cloud backup (Android 11 and older). His progress and the
+     copies the app keeps beside it go to his Google account; the temporary
+     voice recordings do not, because they are scratch files. -->
+<full-backup-content>
+    <include domain="file" path="." />
+    <exclude domain="cache" path="." />
+</full-backup-content>
