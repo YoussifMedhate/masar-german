@@ -567,4 +567,29 @@ void main() {
     await tester.pumpAndSettle();
     await shoot(tester, '41_passport_units');
   });
+
+  testWidgets('passport unit page', (tester) async {
+    final store = await passportStore();
+    final unit = levelA1.units.first;
+    await store.saveCheckpoint(
+      'A1',
+      unit,
+      CheckpointResult({
+        'hoeren': [4, 5],
+        'lesen': [3, 5],
+        'schreiben': [2, 4],
+      }, DateTime(2026, 12, 12)),
+    );
+    await store.completeLesson(levelA1.lessonsOf(unit).first);
+    await start(tester, PassportPage(store, focus: 'A1'));
+    await tester.tap(
+      find
+          .byWidgetPredicate(
+            (widget) => widget is MixedText && widget.value == unit.title,
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    await shoot(tester, '42_passport_unit');
+  });
 }

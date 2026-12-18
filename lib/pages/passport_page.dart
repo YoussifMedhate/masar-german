@@ -80,7 +80,7 @@ class PassportPage extends StatelessWidget {
             _ExamPanel(passport.exams[level.code], level: level),
             for (final evidence in passport.of(level)) ...[
               const SizedBox(height: 8),
-              _UnitCard(evidence),
+              _UnitCard(store, evidence),
             ],
           ],
           const SizedBox(height: 16),
@@ -217,8 +217,9 @@ class _ExamPanel extends StatelessWidget {
 
 /// One unit: its can-do goal, then a row per skill.
 class _UnitCard extends StatelessWidget {
-  const _UnitCard(this.evidence);
+  const _UnitCard(this.store, this.evidence);
 
+  final Store store;
   final UnitEvidence evidence;
 
   @override
@@ -226,6 +227,11 @@ class _UnitCard extends StatelessWidget {
     final m = context.c;
     final unit = evidence.unit;
     return Panel(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => UnitPassportPage(store, evidence),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -362,6 +368,134 @@ class _EvidenceRow extends StatelessWidget {
                         ),
                     ],
                   ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One unit, opened: its can-do goal, the goal of every lesson inside it with
+/// what the app knows about that lesson, then the measured evidence.
+class UnitPassportPage extends StatelessWidget {
+  const UnitPassportPage(this.store, this.evidence, {super.key});
+
+  final Store store;
+  final UnitEvidence evidence;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = context.c;
+    final level = evidence.level;
+    final unit = evidence.unit;
+    final lessons = level.lessonsOf(unit);
+    final exam = examEvidence(store, level);
+
+    return Scaffold(
+      appBar: masarBar(),
+      body: PageList(
+        children: [
+          PageHeader(
+            unit.title,
+            eyebrow: '${level.code} · الوحدة',
+            line: 'أقدر أعمل: ${unit.canDo}',
+          ),
+          const SizedBox(height: 12),
+          SectionHead(
+            'أهداف الدروس',
+            caption: counted(
+              lessons.length,
+              one: 'درس واحد',
+              two: 'درسين',
+              few: 'دروس',
+              many: 'درس',
+            ),
+          ),
+          const SizedBox(height: 6),
+          for (final lesson in lessons) ...[
+            Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: MixedText(
+                          'الدرس ${lesson.number}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: m.inkColor,
+                          ),
+                        ),
+                      ),
+                      Pill(
+                        store.isDone(lesson.id) ? 'خلصته' : 'لسه مفتوح',
+                        tone: store.isDone(lesson.id) ? Tone.done : Tone.plain,
+                        dense: true,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  MixedText(
+                    lesson.goal.isEmpty ? lesson.title : lesson.goal,
+                    style: TextStyle(fontSize: 11.5, height: 1.6, color: m.muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+          ],
+          const SizedBox(height: 6),
+          const SectionHead('الأدلة'),
+          const SizedBox(height: 6),
+          Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final skill in passportSkills)
+                  _EvidenceRow(
+                    label: passportSkillLabel(skill),
+                    evidence: evidence.checkpoint[skill],
+                    why: skill == 'sprechen' ? speakingWhy : null,
+                  ),
+                _EvidenceRow(
+                  label: 'كلمات الوحدة',
+                  evidence: evidence.review,
+                  why: 'لسه ما جاوبتش على كلمة من الوحدة دي في المراجعة',
+                ),
+                const SizedBox(height: 4),
+                MixedText(
+                  'الشيك بوينت بيقيس الوحدة دي بنفسها. المراجعة بتحسب إجاباتك على '
+                  'كلمات الوحدة. مفيش رقم هنا جه من غير قياس.',
+                  style: TextStyle(fontSize: 10.5, height: 1.7, color: m.muted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Panel(
+            color: m.cardAlt,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                MixedText(
+                  exam == null
+                      ? 'امتحان ${level.code} التجريبي: لسه ما اتقاسش'
+                      : 'امتحان ${level.code} التجريبي: ${exam.right} / ${exam.asked}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: m.inkColor,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                MixedText(
+                  'الامتحان على المستوى كله مش على الوحدة، فمش بنحسبه دليل للوحدة.',
+                  style: TextStyle(fontSize: 10.5, height: 1.7, color: m.muted),
+                ),
+              ],
+            ),
           ),
         ],
       ),
