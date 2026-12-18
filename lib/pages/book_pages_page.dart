@@ -188,10 +188,35 @@ class _NoBook extends StatelessWidget {
           const SizedBox(height: 8),
           MixedText(
             picked == null
-                ? 'الكتاب اللي وصلك اسمه $fileName. اختاره من الملفات، '
-                    'والتطبيق هيفتح صفحات كل حصة منه من غير ما يحمّل نسخة تانية.'
-                : 'الملف اللي اخترته اسمه $picked. لو مش هو، اختار الكتاب تاني.',
+                ? 'اختاره من الملفات، والتطبيق هيفتح صفحات كل حصة منه من غير '
+                    'ما يحمّل نسخة تانية.'
+                : 'لو مش هو، اختار الكتاب تاني.',
             style: TextStyle(fontSize: 12.5, height: 1.7, color: m.muted),
+          ),
+          const SizedBox(height: 8),
+          // The file name stays on one line: he has to match it against the
+          // files on his phone, and a name broken across two lines is a name
+          // he cannot search for.
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: m.cardAlt,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: m.border),
+            ),
+            child: Text(
+              picked ?? fileName,
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.left,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                color: m.inkColor,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           FilledButton(
