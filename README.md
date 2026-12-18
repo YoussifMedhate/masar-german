@@ -11,7 +11,6 @@
     <img src="https://img.shields.io/badge/platform-Android-3DDC84?logo=android" alt="Android">
     <img src="https://img.shields.io/badge/tests-223%20passing-127A5B" alt="223 tests passing">
     <img src="https://img.shields.io/github/last-commit/YoussifMedhate/masar-german-flutter" alt="last commit">
-    <img src="https://img.shields.io/github/stars/YoussifMedhate/masar-german-flutter" alt="stars">
   </p>
 </div>
 
@@ -28,22 +27,23 @@
 
 ## What this is
 
-Masar German is an offline-first Android app that teaches German to someone who
-starts from nothing and reads Arabic. Each level ships as one JSON file of
-lessons: a lesson shows the matching pages of his printed book once he points the
-app at that PDF, plays the lesson's videos on YouTube, explains the grammar in
-Egyptian Arabic, and ends with a recall check. Words he answers correctly enter a spaced-repetition
-schedule (FSRS-5) that decides when each one comes back. Around that spine sit
-graded reading and listening texts, grammar practice, a CEFR progress passport,
-and a backup screen that keeps his progress in one file.
+Masar German is an offline-first Android app that teaches German from zero to
+B1 to someone who reads Arabic. Each level ships as one JSON file of lessons: a
+lesson shows the matching pages of your printed book once you point the app at
+that PDF, plays the lesson's videos on YouTube, explains the grammar in Egyptian
+Arabic, and ends with a recall check. Words you answer correctly enter a
+spaced-repetition schedule (FSRS-5) that decides when each one comes back.
+Around that spine sit graded reading and listening texts, grammar practice, a
+CEFR progress passport, and a backup screen that keeps your progress in one
+file.
 
 ## Who it is for
 
-One learner: an Arabic speaker with no German, working through A1 → B1 on an
-Android phone, often without a reliable connection. The interface is Arabic and
-right-to-left; German always appears in its own left-to-right run so mixed lines
-stay readable. Nothing in the app needs an account, and nothing leaves the phone
-unless he sends it out himself.
+You are starting German from nothing and reading Arabic, working through
+A1 → B1 on an Android phone, often without a reliable connection. The interface
+is Arabic and right-to-left; German always appears in its own left-to-right run
+so mixed lines stay readable. Nothing in the app needs an account, and nothing
+leaves your phone unless you send it out yourself.
 
 <p align="right"><a href="#contents">↑ back to contents</a></p>
 
@@ -53,11 +53,11 @@ unless he sends it out himself.
 
 - Three levels, each loaded from its own file: **A1** 42 lessons / 102 videos /
   509 words, **A2** 43 / 60 / 515, **B1** 52 / 78 / 520.
-- A lesson shows the page range of his printed book for that lesson, the
+- A lesson shows the page range of your printed book for that lesson, the
   lesson's videos with their real titles and durations, Arabic grammar notes,
   and a private notes box.
 - A recall check of up to 8 questions closes the lesson. Only the words it asked
-  and he answered correctly enter the review schedule; the rest stay new, and
+  and you answered correctly enter the review schedule; the rest stay new, and
   the lesson offers another round for them.
 - Long lessons are split into sittings against a daily session cap.
 - A daily plan puts the next lesson and the due reviews in one place.
@@ -71,20 +71,20 @@ unless he sends it out himself.
   rather than hiding it.
 - New cards per day (default 15) and a session cap (default 60) are both
   adjustable and persist.
-- Weak words, ranked by the mistakes he actually made, and favourites.
+- Weak words, ranked by the mistakes you actually made, and favourites.
 
 ### Grammar practice
 
-- One card per rule, scheduled from his answers on that rule's 10 exercises.
-- The card says why it is due: when he last answered it, how it went, and when
-  it is next due. A rule he has never practised reads «لسه ما اتقاسش» instead of
+- One card per rule, scheduled from your answers on that rule's 10 exercises.
+- The card says why it is due: when you last answered it, how it went, and when
+  it is next due. A rule you have never practised reads «لسه ما اتقاسش» instead of
   showing an invented date.
 
 ### CEFR progress passport
 
 - 19 units across the three levels, each with its can-do statements.
 - Every figure on the page comes from a measurement the app took: a saved unit
-  checkpoint, his review accuracy, or a mock exam. A can-do with no evidence
+  checkpoint, your review accuracy, or a mock exam. A can-do with no evidence
   prints «لسه ما اتقاسش» rather than a zero.
 
 ### Reading and listening
@@ -93,7 +93,7 @@ unless he sends it out himself.
   60% pass mark.
 - Listening texts are read aloud with the phone's own German text-to-speech.
 
-### His own words, search and export
+### Your own words, search and export
 
 - Add a word from outside the lessons; it is scheduled like any other word.
 - Search by Arabic meaning or by German, with the normalisation a learner
@@ -132,7 +132,7 @@ unless he sends it out himself.
 
 ### Backup
 
-- One backup file holds his progress plus the date, the app version, the counts
+- One backup file holds your progress plus the date, the app version, the counts
   and a checksum, and goes out through the phone's share sheet to Drive, Files,
   or a chat to himself.
 - The app also keeps the last five copies on the phone. Every restore writes a
@@ -335,9 +335,9 @@ Current: **1.24.0+40** (`versionName 1.24.0`, `versionCode 40`), declared in
 | Version | What landed |
 | --- | --- |
 | 1.24.0 | Cloud backup: one backup file through the share sheet, five rolling copies on the phone, and a restore that keeps the previous state. |
-| 1.23.x | Shadowing, minimal pairs, Anki export and Arabic-meaning search; a pairs layout pass, and a corrected meaning pinned by a test. |
+| 1.23.x | Shadowing, minimal pairs, Anki export and Arabic-meaning search; a pairs layout pass; and tests that pin all eight pair meanings exactly and assert the meaning as it renders, after a small screenshot made an already-correct word look misspelled. |
 | 1.22.x | XP and levels paid only for work; one source for the review word count. |
-| 1.21.0 | His own words: added by hand and scheduled like lesson words. |
+| 1.21.0 | Your own words: added by hand and scheduled like lesson words. |
 | 1.20.x | Graded Lesen/Hoeren texts with comprehension questions, a day of work that counts only for real work, and the reading text layout. |
 | 1.19.x | The printed book inside the lesson page, with the file's name on one line. |
 | 1.18.0 | Counted Arabic nouns across the app. |
