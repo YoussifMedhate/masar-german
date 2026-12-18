@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../design.dart';
+import '../xp.dart';
 import '../store.dart';
 
 /// What the app has actually recorded: days, words, answers, mistakes, and
@@ -73,6 +74,8 @@ class StatsPage extends StatelessWidget {
                   ),
           ),
           const SizedBox(height: 12),
+          SectionHead('XP والمستوى', caption: Xp.rule),
+          const SizedBox(height: 18),
           const SectionHead(
             'الأيام والمراجعة',
             caption: 'اليوم بيتحسب لو خلصت حصة أو جاوبت سؤال. فتح التطبيق لوحده مش يوم شغل.',
@@ -95,6 +98,9 @@ class StatsPage extends StatelessWidget {
                     many: 'يوم',
                   ),
                 ),
+                row('إجمالي XP', '${store.xp}'),
+                row('المستوى', '${store.xpLevel}'),
+                row('المستوى الجاي', Xp.nextLine(store.xp)),
                 row(
                   'كلمات في جدول المراجعة',
                   '${store.trackedWords}',

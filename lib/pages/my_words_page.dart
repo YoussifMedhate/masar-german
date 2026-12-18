@@ -111,7 +111,7 @@ class _MyWordsPageState extends State<MyWordsPage> {
                 _field(
                   _example,
                   'جملة مثال (اختياري)',
-                  'Der Zug fährt von Bahnhof drei.',
+                  'Der Zug fährt um drei Uhr vom Bahnhof ab.',
                   latin: true,
                 ),
                 if (_problem != null) ...[

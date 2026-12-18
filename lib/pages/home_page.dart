@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../design.dart';
+import '../xp.dart';
 import '../model.dart';
 import '../store.dart';
 import 'daily_plan_page.dart';
@@ -59,6 +60,8 @@ class HomePage extends StatelessWidget {
         _ReviewCard(store: store),
         const SizedBox(height: 12),
         _Stats(store: store),
+        const SizedBox(height: 12),
+        _XpCard(store: store),
         const SizedBox(height: 20),
         const SectionHead(
           'إزاي الكلمات بتثبت',
@@ -270,6 +273,55 @@ class _ReviewCard extends StatelessWidget {
     if (days == 1) return 'بكرة';
     if (days == 2) return 'بعد بكرة';
     return 'بعد ${counted(days, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يومًا')}';
+  }
+}
+
+
+/// XP and the level it reaches, with the rule that earns it printed under it.
+class _XpCard extends StatelessWidget {
+  const _XpCard({required this.store});
+
+  final Store store;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = context.c;
+    final xp = store.xp;
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Pill('المستوى ${store.xpLevel}', tone: Tone.accent),
+              const SizedBox(width: 8),
+              Text(
+                '$xp XP',
+                textDirection: TextDirection.ltr,
+                textAlign: TextAlign.left,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: m.inkColor,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                Xp.nextLine(xp),
+                style: TextStyle(fontSize: 11.5, color: m.muted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Bar(Xp.progress(xp), height: 7),
+          const SizedBox(height: 8),
+          Text(
+            Xp.rule,
+            style: TextStyle(fontSize: 11, height: 1.7, color: m.muted),
+          ),
+        ],
+      ),
+    );
   }
 }
 

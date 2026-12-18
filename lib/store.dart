@@ -8,6 +8,7 @@ import 'exam.dart';
 import 'fsrs.dart';
 import 'model.dart';
 import 'reading.dart';
+import 'xp.dart';
 
 /// Where the learner's progress is kept. Tests swap in [MemoryStorage].
 abstract class Storage {
@@ -330,6 +331,11 @@ class Store extends ChangeNotifier {
   /// The last result of each graded text, by text id.
   final Map<String, ReadingResult> reading = {};
 
+  /// Experience earned from work, and the keys that have already paid out.
+  /// The keys are what make a second answer on the same exercise pay nothing.
+  int xp = 0;
+  final Set<String> xpAwards = {};
+
   /// Words he starred to keep close, keyed the same way as [words].
   final Set<String> favourites = {};
   final Set<String> studyDays = {};
@@ -385,6 +391,13 @@ class Store extends ChangeNotifier {
   }
 
   void _apply(Map<String, Object?> data) {
+    xp = (data['xp'] as num?)?.toInt() ?? 0;
+    xpAwards
+      ..clear()
+      ..addAll([
+        for (final key in (data['xpAwards'] as List<Object?>? ?? const []))
+          if (key is String) key,
+      ]);
     ownWords.clear();
     for (final raw in (data['own'] as List<Object?>? ?? const [])) {
       if (raw is Map) ownWords.add(Word.fromJson(raw.cast<String, Object?>()));
@@ -549,6 +562,8 @@ class Store extends ChangeNotifier {
     'notes': notes,
     'skills': skills,
     'startLessons': startLessons,
+    if (xp > 0) 'xp': xp,
+    if (xpAwards.isNotEmpty) 'xpAwards': xpAwards.toList()..sort(),
   });
 
   String note(String lessonId) => notes[lessonId] ?? '';
@@ -713,6 +728,7 @@ class Store extends ChangeNotifier {
     CheckpointResult result,
   ) async {
     checkpoints[unitKey(levelCode, unit)] = result;
+    _award('cp:${unitKey(levelCode, unit)}', Xp.checkpoint);
     _markStudied();
     await save();
     notifyListeners();
@@ -778,7 +794,13 @@ class Store extends ChangeNotifier {
 
   Future<void> saveExam(ExamAttempt attempt) async {
     examAttempt = attempt;
-    if (attempt.answers.isNotEmpty) _markStudied();
+    if (attempt.answers.isNotEmpty) {
+      _award(
+        'exam:${attempt.levelCode}:${attempt.sectionStartedAt.millisecondsSinceEpoch}',
+        Xp.checkpoint,
+      );
+      _markStudied();
+    }
     await save();
     notifyListeners();
   }
@@ -869,6 +891,17 @@ class Store extends ChangeNotifier {
     ];
   }
 
+  /// Pays [amount] once for [key]. A key that has already paid pays nothing,
+  /// so answering the same exercise again, reloading, or importing an older
+  /// file can never pay twice.
+  void _award(String key, int amount) {
+    if (!xpAwards.add(key)) return;
+    xp += amount;
+  }
+
+  /// The level his total XP reaches.
+  int get xpLevel => Xp.levelFor(xp);
+
   /// A day of work is a day he finished a lesson or answered something in it.
   /// Opening the app, leaving it open, or reading a screen never marks a day:
   /// the streak is meant to describe work, not time spent.
@@ -883,6 +916,7 @@ class Store extends ChangeNotifier {
     Iterable<Word> missed = const [],
   }) async {
     doneLessons.add(lesson.id);
+    _award('lesson:${lesson.id}', Xp.lesson);
     _markStudied();
     final current = now;
     final rightKeys = {for (final word in correct) wordKey(word)};
@@ -959,6 +993,7 @@ class Store extends ChangeNotifier {
     state.card = card;
     state.due = card.due;
     words[key] = state;
+    if (correct) _award('w:${wordKey(word)}#$kind', Xp.answer);
     studyDays.add(dayKey(current));
     if (!correct) logMistake(word, kind: kind);
     await save();
@@ -1059,6 +1094,9 @@ class Store extends ChangeNotifier {
     required int total,
   }) async {
     reading[textId] = ReadingResult(correct: correct, total: total, at: now);
+    if (total > 0 && correct / total >= readingPassMark) {
+      _award('text:$textId', Xp.reading);
+    }
     _markStudied();
     await save();
     notifyListeners();

@@ -29,6 +29,7 @@ import 'package:masar_german/pages/reading_text_page.dart';
 import 'package:masar_german/reading.dart';
 import 'package:masar_german/pages/recall_page.dart';
 import 'package:masar_german/pages/rule_practice_page.dart';
+import 'package:masar_german/pages/stats_page.dart';
 import 'package:masar_german/pages/tasks_page.dart';
 import 'package:masar_german/pages/review_page.dart';
 import 'package:masar_german/store.dart';
@@ -853,5 +854,20 @@ void main() {
     await shoot(tester, '53_my_words_added');
     expect(find.text('der Termin'), findsOneWidget);
     expect(find.text('die Miete'), findsOneWidget);
+  });
+
+  testWidgets('XP and level on the stats page', (tester) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    await store.completeLesson(levelA1.lessons.first);
+    for (final word in levelA1.lessons.first.words.take(5)) {
+      await store.review(word, correct: true);
+    }
+    await start(tester, StatsPage(store));
+    await shoot(tester, '55_stats_xp');
   });
 }
