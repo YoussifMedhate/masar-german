@@ -29,6 +29,10 @@ class _ShadowPageState extends State<ShadowPage> {
   bool _noVoice = false;
   String? _problem;
 
+  /// How many sentences the page offers: enough for a sitting, not the whole
+  /// level's 500 examples in one scroll.
+  static const _limit = 40;
+
   /// The sentences he can shadow: one per word that has an example, in order.
   List<({Word word, Lesson lesson})> get _lines {
     final level = widget.store.levelByCode(widget.levelCode);
@@ -40,6 +44,7 @@ class _ShadowPageState extends State<ShadowPage> {
         if (example.trim().isEmpty) continue;
         if (!seen.add(example)) continue;
         out.add((word: word, lesson: lesson));
+        if (out.length >= _limit) return out;
       }
     }
     return out;

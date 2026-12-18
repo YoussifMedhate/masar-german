@@ -259,18 +259,17 @@ class _Choice extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Expanded(
-              child: Text(
-                label,
-                textDirection: TextDirection.ltr,
-                textAlign: TextAlign.left,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: m.inkColor,
-                ),
+            Text(
+              label,
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.left,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: m.inkColor,
               ),
             ),
+            const Spacer(),
             Text(meaning, style: TextStyle(fontSize: 12, color: m.muted)),
           ],
         ),
