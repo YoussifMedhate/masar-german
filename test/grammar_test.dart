@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:masar_german/design.dart';
 import 'package:masar_german/exercises.dart';
 import 'package:masar_german/grammar.dart';
 import 'package:masar_german/store.dart';
@@ -127,7 +128,7 @@ void main() {
       final after = RuleCard(rule: 'plural', state: store.grammar['plural'], now: dueAt.add(const Duration(days: 2)));
       expect(after.due, isTrue);
       expect(after.overdueDays, 2);
-      expect(after.why, contains('فات على معادها 2 يوم'));
+      expect(after.why, contains('وفات على معادها يومين'));
       expect(after.status, 'مستحقة');
       clock = dueAt;
     });
@@ -218,6 +219,43 @@ void main() {
       await second.importJson(older);
       expect(second.isDone(a1.lessons.first.id), isTrue);
       expect(second.grammar, isEmpty);
+    });
+  });
+
+  group('counted nouns', () {
+    test('every count the scheduler can produce reads as Arabic counts it', () {
+      String days(int n) => counted(
+        n,
+        one: 'يوم واحد',
+        two: 'يومين',
+        few: 'أيام',
+        many: 'يومًا',
+      );
+      expect(days(0), '0 يومًا');
+      expect(days(1), 'يوم واحد');
+      expect(days(2), 'يومين');
+      expect(days(3), '3 أيام');
+      expect(days(4), '4 أيام');
+      expect(days(10), '10 أيام');
+      expect(days(11), '11 يومًا');
+      expect(days(30), '30 يومًا');
+    });
+
+    test('a card three days late says three days', () async {
+      final store = Store(
+        MemoryStorage(),
+        clock: () => DateTime(2026, 12, 10, 20),
+        levels: [a1],
+      );
+      await store.load();
+      await store.answerRule('plural', correct: true);
+      final due = store.grammar['plural']!.card!.due;
+      final late = RuleCard(
+        rule: 'plural',
+        state: store.grammar['plural'],
+        now: due.add(const Duration(days: 3)),
+      );
+      expect(late.why, contains('وفات على معادها 3 أيام'));
     });
   });
 }

@@ -162,7 +162,7 @@ class _Hero extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 6, right: 6),
                 child: Text(
-                  'من $total دروس',
+                  'من ${counted(total, one: 'درس واحد', two: 'درسين', few: 'دروس', many: 'درسًا')}',
                   style: const TextStyle(fontSize: 13, color: Colors.white70),
                 ),
               ),
@@ -269,7 +269,7 @@ class _ReviewCard extends StatelessWidget {
     if (days <= 0) return 'النهاردة';
     if (days == 1) return 'بكرة';
     if (days == 2) return 'بعد بكرة';
-    return 'بعد $days يوم';
+    return 'بعد ${counted(days, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يومًا')}';
   }
 }
 
@@ -455,7 +455,7 @@ class _Levels extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${level.lessons.length} درس · ${level.wordCount} كلمة',
+                        '${counted(level.lessons.length, one: 'درس واحد', two: 'درسين', few: 'دروس', many: 'درسًا')} · ${counted(level.wordCount, one: 'كلمة واحدة', two: 'كلمتين', few: 'كلمات', many: 'كلمة')}',
                         style: TextStyle(fontSize: 11.5, color: m.faint),
                       ),
                     ],

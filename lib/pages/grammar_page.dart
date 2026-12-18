@@ -128,7 +128,7 @@ class _RulePanel extends StatelessWidget {
             )
           else
             MasarButton(
-              card.due ? 'راجع القاعدة (${items.length} تمرين)' : 'تمرين على القاعدة',
+              card.due ? 'راجع القاعدة (${counted(items.length, one: 'تمرين واحد', two: 'تمرينين', few: 'تمارين', many: 'تمرينًا')})' : 'تمرين على القاعدة',
               icon: Icons.rule_outlined,
               kind: ButtonKind.ghost,
               small: true,

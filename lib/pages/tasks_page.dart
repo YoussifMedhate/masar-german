@@ -344,7 +344,7 @@ class _LessonTasksPageState extends State<LessonTasksPage> {
                   children: [
                     Expanded(
                       child: Text(
-                        '$wordCount كلمة',
+                        counted(wordCount, one: 'كلمة واحدة', two: 'كلمتين', few: 'كلمات', many: 'كلمة'),
                         style: TextStyle(fontSize: 12.5, color: m.muted),
                       ),
                     ),

@@ -74,7 +74,7 @@ class ReviewPage extends StatelessWidget {
                               ? 'عندك كلمة واحدة مستحقة النهاردة'
                               : due.length == 2
                               ? 'عندك كلمتين مستحقين النهاردة'
-                              : 'عندك ${due.length} كلمة مستحقة النهاردة',
+                              : 'عندك ${counted(due.length, one: 'كلمة واحدة', two: 'كلمتين', few: 'كلمات', many: 'كلمة')} مستحقة النهاردة',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -143,7 +143,7 @@ class ReviewPage extends StatelessWidget {
                   MixedText(
                     dueGrammarCards(store).isEmpty
                         ? 'مفيش قاعدة مستحقة'
-                        : '${dueGrammarCards(store).length} قاعدة',
+                        : counted(dueGrammarCards(store).length, one: 'قاعدة واحدة', two: 'قاعدتين', few: 'قواعد', many: 'قاعدة'),
                     style: TextStyle(fontSize: 12, color: m.muted),
                   ),
                 ],
@@ -199,12 +199,12 @@ class ReviewPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'حد ${store.newCardsPerDay} كلمة جديدة في اليوم، عشان الجلسة تفضل قصيرة. تقدر تغيّره من الإعدادات.',
+                  'حد ${counted(store.newCardsPerDay, one: 'كلمة واحدة', two: 'كلمتين', few: 'كلمات', many: 'كلمة')} جديدة في اليوم، عشان الجلسة تفضل قصيرة. تقدر تغيّره من الإعدادات.',
                   style: TextStyle(fontSize: 11.5, height: 1.7, color: m.muted),
                 ),
                 const SizedBox(height: 10),
                 MasarButton(
-                  'ابدأ بـ${fresh.length} كلمة جديدة',
+                  'ابدأ بـ${counted(fresh.length, one: 'كلمة واحدة', two: 'كلمتين', few: 'كلمات', many: 'كلمة')} جديدة',
                   icon: Icons.add_rounded,
                   kind: ButtonKind.ghost,
                   expand: true,
@@ -326,7 +326,7 @@ class ReviewPage extends StatelessWidget {
     if (days <= 0) return 'النهاردة';
     if (days == 1) return 'بكرة';
     if (days == 2) return 'بعد بكرة';
-    return 'بعد $days يوم';
+    return 'بعد ${counted(days, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يومًا')}';
   }
 }
 

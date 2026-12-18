@@ -123,7 +123,7 @@ class _LevelCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '${level.lessons.length} درس · ${level.videoCount} فيديو · ${level.wordCount} كلمة',
+            '${counted(level.lessons.length, one: 'درس واحد', two: 'درسين', few: 'دروس', many: 'درسًا')} · ${counted(level.videoCount, one: 'فيديو واحد', two: 'فيديوهين', few: 'فيديوهات', many: 'فيديو')} · ${counted(level.wordCount, one: 'كلمة واحدة', two: 'كلمتين', few: 'كلمات', many: 'كلمة')}',
             style: TextStyle(fontSize: 11.5, color: m.faint),
           ),
           const SizedBox(height: 10),

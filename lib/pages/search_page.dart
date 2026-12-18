@@ -75,7 +75,7 @@ class _SearchPageState extends State<SearchPage> {
             line: 'دوّر في كل الكلمات والقواعد في التلات مستويات',
             eyebrow: text.isEmpty
                 ? 'اكتب كلمة'
-                : '${words.length} كلمة · ${notes.length} قاعدة',
+                : '${counted(words.length, one: 'كلمة واحدة', two: 'كلمتين', few: 'كلمات', many: 'كلمة')} · ${counted(notes.length, one: 'قاعدة واحدة', two: 'قاعدتين', few: 'قواعد', many: 'قاعدة')}',
           ),
           const SizedBox(height: 12),
           TextField(
@@ -98,7 +98,13 @@ class _SearchPageState extends State<SearchPage> {
           if (words.isNotEmpty) ...[
             SectionHead(
               'كلمات',
-              caption: words.length == 1 ? 'كلمة واحدة' : '${words.length} كلمة',
+              caption: counted(
+                words.length,
+                one: 'كلمة واحدة',
+                two: 'كلمتين',
+                few: 'كلمات',
+                many: 'كلمة',
+              ),
             ),
             const SizedBox(height: 10),
             for (final hit in words.take(30)) ...[
@@ -171,7 +177,13 @@ class _SearchPageState extends State<SearchPage> {
           if (notes.isNotEmpty) ...[
             SectionHead(
               'قواعد',
-              caption: notes.length == 1 ? 'قاعدة واحدة' : '${notes.length} قاعدة',
+              caption: counted(
+                notes.length,
+                one: 'قاعدة واحدة',
+                two: 'قاعدتين',
+                few: 'قواعد',
+                many: 'قاعدة',
+              ),
             ),
             const SizedBox(height: 10),
             for (final hit in notes.take(15)) ...[

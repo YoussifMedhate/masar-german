@@ -184,7 +184,7 @@ class _MockExamPageState extends State<MockExamPage> {
               Expanded(
                 child: Text(
                   'الجزء ${attempt.sectionIndex + 1} من ${plan.sections.length} · '
-                  '${section.minutes} دقيقة للجزء ده',
+                  '${counted(section.minutes, one: 'دقيقة واحدة', two: 'دقيقتين', few: 'دقائق', many: 'دقيقة')} للجزء ده',
                   style: TextStyle(fontSize: 11.5, color: m.faint),
                 ),
               ),
@@ -370,7 +370,7 @@ class _MockExamPageState extends State<MockExamPage> {
           Text(
             'الجزء ${attempt.sectionIndex + 1} من ${plan.sections.length} · '
             'سؤال ${questionIndex + 1} من ${questions.length} · '
-            '${section.minutes} دقيقة للجزء ده',
+            '${counted(section.minutes, one: 'دقيقة واحدة', two: 'دقيقتين', few: 'دقائق', many: 'دقيقة')} للجزء ده',
             style: TextStyle(fontSize: 11.5, color: m.faint),
           ),
           const SizedBox(height: 12),

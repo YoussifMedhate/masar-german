@@ -107,8 +107,8 @@ class RuleCard {
     final parts = <String>[
       'جاوبت ${state.right} صح و${state.wrong} غلط',
       if (card.lastReview != null) 'آخر إجابة ${arabicDate(card.lastReview!)}',
-      if (card.reviews > 1) 'الجدولة حطت $scheduledDays يوم بين المراجعتين',
-      if (due && overdueDays > 0) 'وفات على معادها $overdueDays يوم',
+      if (card.reviews > 1) 'الجدولة حطت ${counted(scheduledDays, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يومًا')} بين المراجعتين',
+      if (due && overdueDays > 0) 'وفات على معادها ${counted(overdueDays, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يومًا')}',
     ];
     return parts.join(' · ');
   }

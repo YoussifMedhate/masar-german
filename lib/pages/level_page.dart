@@ -64,7 +64,7 @@ class LevelPage extends StatelessWidget {
                 PageHeader(
                   level.title,
                   line: level.line,
-                  eyebrow: '$done من ${content.length} دروس خلصتها',
+                  eyebrow: '$done من ${counted(content.length, one: 'درس واحد', two: 'درسين', few: 'دروس', many: 'درسًا')} خلصتها',
                 ),
                 const SizedBox(height: 12),
                 Panel(
@@ -233,7 +233,7 @@ class LevelPage extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        '${level.code} فيها ${level.lessons.length} درس و${level.videoCount} فيديو. اللي نزل شغال كامل.',
+                        '${level.code} فيها ${counted(level.lessons.length, one: 'درس واحد', two: 'درسين', few: 'دروس', many: 'درسًا')} و${counted(level.videoCount, one: 'فيديو واحد', two: 'فيديوهين', few: 'فيديوهات', many: 'فيديو')}. اللي نزل شغال كامل.',
                         style: TextStyle(
                           fontSize: 12.5,
                           height: 1.7,
@@ -372,7 +372,7 @@ class _LessonTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  '${lesson.videos.length} فيديو · ${lesson.length} · ${lesson.words.length} كلمة'
+                  '${counted(lesson.videos.length, one: 'فيديو واحد', two: 'فيديوهين', few: 'فيديوهات', many: 'فيديو')} · ${lesson.length} · ${counted(lesson.words.length, one: 'كلمة واحدة', two: 'كلمتين', few: 'كلمات', many: 'كلمة')}'
                   '${lesson.sessions.length > 1 ? ' · ${lesson.sessions.length} حصص' : ''}',
                   style: TextStyle(fontSize: 11.5, color: m.faint),
                 ),

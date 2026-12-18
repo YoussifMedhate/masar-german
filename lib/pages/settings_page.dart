@@ -324,7 +324,7 @@ class SettingsPage extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'دلوقتي ${store.newCardsPerDay} كلمة جديدة في اليوم. الكلمات اللي خلصتها من دروس بتدخل الجدول على القديم، والحد ده للكلام الجديد بس.',
+                'دلوقتي ${counted(store.newCardsPerDay, one: 'كلمة واحدة', two: 'كلمتين', few: 'كلمات', many: 'كلمة')} جديدة في اليوم. الكلمات اللي خلصتها من دروس بتدخل الجدول على القديم، والحد ده للكلام الجديد بس.',
                 style: TextStyle(fontSize: 11.5, height: 1.7, color: m.muted),
               ),
             ],

@@ -34,7 +34,7 @@ class ThemesPage extends StatelessWidget {
             line: 'كلمات إضافية متجمّعة بالموضوع، بتدخل نفس جدول المراجعة',
             eyebrow: packs.isEmpty
                 ? 'مفيش مواضيع'
-                : '${packs.length} موضوع · $words كلمة',
+                : '${counted(packs.length, one: 'موضوع واحد', two: 'موضوعين', few: 'مواضيع', many: 'موضوعًا')} · ${counted(words, one: 'كلمة واحدة', two: 'كلمتين', few: 'كلمات', many: 'كلمة')}',
           ),
           const SizedBox(height: 12),
           if (packs.isEmpty)
@@ -81,7 +81,7 @@ class ThemesPage extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${pack.words.length} كلمة',
+                          counted(pack.words.length, one: 'كلمة واحدة', two: 'كلمتين', few: 'كلمات', many: 'كلمة'),
                           style: TextStyle(fontSize: 11.5, color: m.muted),
                         ),
                       ],
@@ -121,7 +121,7 @@ class ThemePage extends StatelessWidget {
           PageHeader(
             pack.title,
             line: pack.goal,
-            eyebrow: '${pack.words.length} كلمة',
+            eyebrow: counted(pack.words.length, one: 'كلمة واحدة', two: 'كلمتين', few: 'كلمات', many: 'كلمة'),
           ),
           const SizedBox(height: 12),
           MasarButton(

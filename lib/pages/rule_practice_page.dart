@@ -93,7 +93,7 @@ class _RulePracticePageState extends State<RulePracticePage> {
                   MixedText(
                     card.due
                         ? 'الكارت مستحق دلوقتي'
-                        : 'الكارت رجع للمراجعة بعد ${card.scheduledDays} يوم',
+                        : 'الكارت رجع للمراجعة بعد ${counted(card.scheduledDays, one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يومًا')}',
                     style: TextStyle(fontSize: 11.5, color: m.muted),
                   ),
                 ],

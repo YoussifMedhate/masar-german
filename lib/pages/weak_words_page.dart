@@ -26,7 +26,7 @@ class WeakWordsPage extends StatelessWidget {
                 ? 'مفيش كلمة ضعيفة'
                 : weak.length == 1
                 ? 'كلمة واحدة'
-                : '${weak.length} كلمة',
+                : counted(weak.length, one: 'كلمة واحدة', two: 'كلمتين', few: 'كلمات', many: 'كلمة'),
           ),
           const SizedBox(height: 12),
           if (weak.isEmpty)

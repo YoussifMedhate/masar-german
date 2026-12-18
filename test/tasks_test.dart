@@ -94,7 +94,7 @@ void main() {
       'Ich heiße Youssif. Ich komme aus Kairo. Ich lerne Deutsch.',
     );
     await tester.pumpAndSettle();
-    expect(find.text('10 كلمة'), findsOneWidget);
+    expect(find.text('10 كلمات'), findsOneWidget);
     expect(find.text('اكتمل 3 من 3'), findsOneWidget);
     expect(find.byIcon(Icons.check_circle_rounded), findsNWidgets(3));
     // One clean sentence per condition.

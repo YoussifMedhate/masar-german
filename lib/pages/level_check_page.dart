@@ -90,7 +90,7 @@ class _WeakLessons extends StatelessWidget {
           'نقاط الضعف',
           caption: rows.length == 1
               ? 'درس واحد محتاج مراجعة'
-              : '${rows.length} دروس محتاجين مراجعة',
+              : '${counted(rows.length, one: 'درس واحد', two: 'درسين', few: 'دروس', many: 'درسًا')} محتاجين مراجعة',
         ),
         const SizedBox(height: 10),
         for (final row in rows) ...[

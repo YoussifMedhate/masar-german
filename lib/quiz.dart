@@ -251,7 +251,7 @@ class _QuizRunnerState extends State<QuizRunner> {
         if (missed.isNotEmpty) ...[
           SectionHead(
             'الكلمات اللي محتاجة مراجعة',
-            caption: '${missed.length} كلمة',
+            caption: counted(missed.length, one: 'كلمة واحدة', two: 'كلمتين', few: 'كلمات', many: 'كلمة'),
           ),
           const SizedBox(height: 10),
           for (final question in missed) ...[

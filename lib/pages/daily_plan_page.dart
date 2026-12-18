@@ -44,7 +44,7 @@ class _DailyPlanPageState extends State<DailyPlanPage> {
     // 1. Review what is due, always first.
     if (due > 0) {
       items.add((
-        title: 'مراجعة $due كلمة',
+        title: 'مراجعة ${counted(due, one: 'كلمة واحدة', two: 'كلمتين', few: 'كلمات', many: 'كلمة')}',
         line: 'الكلمات المستحقة النهاردة، قبل أي حاجة جديدة.',
         icon: Icons.style_outlined,
         open: () => ReviewPage(store),
@@ -96,7 +96,7 @@ class _DailyPlanPageState extends State<DailyPlanPage> {
           PageHeader(
             'خطة النهاردة',
             line: 'اختار وقتك، وإحنا نرتب اللي هتعمله',
-            eyebrow: '${items.length} خطوات · حوالي $minutes دقيقة',
+            eyebrow: '${counted(items.length, one: 'خطوة واحدة', two: 'خطوتين', few: 'خطوات', many: 'خطوة')} · حوالي ${counted(minutes, one: 'دقيقة واحدة', two: 'دقيقتين', few: 'دقائق', many: 'دقيقة')}',
           ),
           const SizedBox(height: 12),
           Row(
@@ -117,7 +117,7 @@ class _DailyPlanPageState extends State<DailyPlanPage> {
                         ),
                       ),
                       child: Text(
-                        '$choice دقيقة',
+                        counted(choice, one: 'دقيقة واحدة', two: 'دقيقتين', few: 'دقائق', many: 'دقيقة'),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
