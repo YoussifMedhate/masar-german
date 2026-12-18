@@ -231,7 +231,31 @@ class Store extends ChangeNotifier {
   List<Lesson> get packLessons => [for (final level in levels) ...level.packs];
 
   /// Everything that carries reviewable words: lessons and packs.
-  List<Lesson> get reviewLessons => [...lessons, ...packLessons];
+  /// The words he added himself. They are his own content, so they live in the
+  /// progress file rather than in the shipped level files.
+  final List<Word> ownWords = [];
+
+  /// The id of the lesson that holds his own words.
+  static const ownLessonId = 'own';
+
+  /// The lesson that holds his own words, so the review schedule can treat them
+  /// like any other word without a second code path.
+  Lesson get ownLesson => Lesson(
+    id: ownLessonId,
+    number: 0,
+    title: 'كلماتي',
+    subtitle: 'Meine Wörter',
+    goal: 'كلمات ضفتها بنفسك، وبتدخل المراجعة زي أي كلمة تانية.',
+    videos: const [],
+    notes: const [],
+    words: List.unmodifiable(ownWords),
+  );
+
+  List<Lesson> get reviewLessons => [
+    ...lessons,
+    ...packLessons,
+    if (ownWords.isNotEmpty) ownLesson,
+  ];
 
   Level? levelByCode(String code) {
     for (final level in levels) {
@@ -361,6 +385,10 @@ class Store extends ChangeNotifier {
   }
 
   void _apply(Map<String, Object?> data) {
+    ownWords.clear();
+    for (final raw in (data['own'] as List<Object?>? ?? const [])) {
+      if (raw is Map) ownWords.add(Word.fromJson(raw.cast<String, Object?>()));
+    }
     reading.clear();
     final readingRaw = data['reading'];
     if (readingRaw is Map) {
@@ -506,6 +534,18 @@ class Store extends ChangeNotifier {
     'grammar': {for (final e in grammar.entries) e.key: e.value.toJson()},
     if (reading.isNotEmpty)
       'reading': {for (final e in reading.entries) e.key: e.value.toJson()},
+    if (ownWords.isNotEmpty)
+      'own': [
+        for (final word in ownWords)
+          {
+            'de': word.de,
+            'ar': word.ar,
+            if (word.plural != null) 'plural': word.plural,
+            if (word.example != null) 'example': word.example,
+            if (word.exampleAr != null) 'exampleAr': word.exampleAr,
+            if (word.wordType != null) 'wordType': word.wordType,
+          },
+      ],
     'notes': notes,
     'skills': skills,
     'startLessons': startLessons,
@@ -781,16 +821,26 @@ class Store extends ChangeNotifier {
   /// more than the daily cap allows.
   List<DueWord> newQueue(List<Lesson> of, {int? limit}) {
     final room = limit ?? newRoomToday;
-    if (room <= 0) return const [];
     final out = <DueWord>[];
     final seen = <String>{};
-    for (final lesson in of) {
+    for (final lesson in of.where((lesson) => lesson.id != ownLessonId)) {
+      for (final word in lesson.words) {
+        final key = wordKey(word);
+        if (!seen.add(key)) continue;
+        if (words.containsKey(key)) continue;
+        if (out.length >= room) break;
+        out.add(DueWord(lesson, word, WordState(stage: 0, due: now)));
+      }
+    }
+    // His own words are the ones he asked for by hand. The daily cap is about
+    // how much new lesson vocabulary a day carries, so it does not hold them
+    // back: a word he typed in shows up the next time he reviews.
+    for (final lesson in of.where((lesson) => lesson.id == ownLessonId)) {
       for (final word in lesson.words) {
         final key = wordKey(word);
         if (!seen.add(key)) continue;
         if (words.containsKey(key)) continue;
         out.add(DueWord(lesson, word, WordState(stage: 0, due: now)));
-        if (out.length >= room) return out;
       }
     }
     return out;
@@ -958,6 +1008,45 @@ class Store extends ChangeNotifier {
     state.lastAt = current;
     state.lastCorrect = correct;
     _markStudied();
+    await save();
+    notifyListeners();
+  }
+
+  /// Adds a word he typed in. The same German and Arabic pair is not added
+  /// twice, so tapping the button again cannot double his schedule.
+  Future<bool> addOwnWord({
+    required String de,
+    required String ar,
+    String? plural,
+    String? example,
+    String? exampleAr,
+    String? wordType,
+  }) async {
+    final german = de.trim();
+    final arabic = ar.trim();
+    if (german.isEmpty || arabic.isEmpty) return false;
+    final word = Word(
+      german,
+      arabic,
+      plural: (plural ?? '').trim().isEmpty ? null : plural!.trim(),
+      example: (example ?? '').trim().isEmpty ? null : example!.trim(),
+      exampleAr: (exampleAr ?? '').trim().isEmpty ? null : exampleAr!.trim(),
+      wordType: wordType,
+    );
+    if (ownWords.any((existing) => wordKey(existing) == wordKey(word))) {
+      return false;
+    }
+    ownWords.add(word);
+    _markStudied();
+    await save();
+    notifyListeners();
+    return true;
+  }
+
+  /// Takes a word of his own back out, and its schedule with it.
+  Future<void> removeOwnWord(Word word) async {
+    ownWords.removeWhere((existing) => wordKey(existing) == wordKey(word));
+    words.remove(wordKey(word));
     await save();
     notifyListeners();
   }

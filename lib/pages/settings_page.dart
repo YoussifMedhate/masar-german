@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design.dart';
+import 'my_words_page.dart';
 import '../notifications.dart';
 import '../store.dart';
 import 'favourites_page.dart';
@@ -264,6 +265,36 @@ class SettingsPage extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         const ReminderCard(),
+        const SizedBox(height: 18),
+        const SectionHead(
+          'كلماتي',
+          caption: 'كلمات بتضيفها بنفسك وبتدخل المراجعة',
+        ),
+        const SizedBox(height: 10),
+        Panel(
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => MyWordsPage(store)),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.playlist_add_rounded, size: 20, color: m.accent),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  store.ownWords.isEmpty
+                      ? 'ضيف كلمة من عندك'
+                      : 'كلماتك · ${counted(store.ownWords.length, one: 'كلمة واحدة', two: 'كلمتين', few: 'كلمات', many: 'كلمة')}',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: m.inkColor,
+                  ),
+                ),
+              ),
+              Icon(Icons.chevron_left_rounded, size: 20, color: m.faint),
+            ],
+          ),
+        ),
         const SizedBox(height: 18),
         const SectionHead(
           'طول جلسة المراجعة',

@@ -19,6 +19,7 @@ import 'package:masar_german/grammar.dart';
 import 'package:masar_german/pages/checkpoint_page.dart';
 import 'package:masar_german/pages/diagnosis_page.dart';
 import 'package:masar_german/pages/mock_exam_page.dart';
+import 'package:masar_german/pages/my_words_page.dart';
 import 'package:masar_german/pages/lesson_page.dart';
 import 'package:masar_german/pages/levels_page.dart';
 import 'package:masar_german/pages/passport_page.dart';
@@ -821,5 +822,36 @@ void main() {
     // The block fills the panel's inner width, so no line can drift to the
     // other edge of the page.
     expect(box.width, closeTo(panel.width - 28, 1.0));
+  });
+
+  testWidgets('my words, empty', (tester) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    await start(tester, MyWordsPage(store));
+    await shoot(tester, '52_my_words_empty');
+  });
+
+  testWidgets('my words with two added', (tester) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    await store.addOwnWord(
+      de: 'der Termin',
+      ar: 'الميعاد',
+      plural: 'die Termine',
+      example: 'Ich habe morgen einen Termin.',
+    );
+    await store.addOwnWord(de: 'die Miete', ar: 'الإيجار');
+    await start(tester, MyWordsPage(store));
+    await shoot(tester, '53_my_words_added');
+    expect(find.text('der Termin'), findsOneWidget);
+    expect(find.text('die Miete'), findsOneWidget);
   });
 }
