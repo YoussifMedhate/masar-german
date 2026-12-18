@@ -102,7 +102,7 @@ class StatsPage extends StatelessWidget {
                 row('المستوى', '${store.xpLevel}'),
                 row('المستوى الجاي', Xp.nextLine(store.xp)),
                 row(
-                  'كلمات في جدول المراجعة',
+                  'كلمات في المراجعة',
                   '${store.trackedWords}',
                 ),
                 row(

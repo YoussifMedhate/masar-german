@@ -345,7 +345,7 @@ class _Stats extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: _Stat(
-            label: 'كلمات بتراجع',
+            label: 'كلمات في المراجعة',
             value: '${store.trackedWords}',
             icon: Icons.style_outlined,
           ),

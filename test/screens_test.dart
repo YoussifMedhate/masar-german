@@ -11,6 +11,7 @@ import 'package:masar_german/model.dart';
 import 'package:masar_german/pages/level_page.dart';
 import 'package:masar_german/pages/book_pages_page.dart';
 import 'package:masar_german/pages/grammar_page.dart';
+import 'package:masar_german/pages/home_page.dart';
 import 'package:masar_german/pages/level_check_page.dart';
 import 'package:masar_german/pages/daily_plan_page.dart';
 import 'package:masar_german/content_loader.dart';
@@ -869,5 +870,39 @@ void main() {
     }
     await start(tester, StatsPage(store));
     await shoot(tester, '55_stats_xp');
+  });
+
+  testWidgets('home and stats show the same word count', (tester) async {
+    // One fixture for both screens: two screens that describe the same account
+    // must not disagree, and the label must not read as a second measure.
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    for (final word in levelA1.lessons.first.words.take(4)) {
+      await store.review(word, correct: true);
+    }
+    expect(store.trackedWords, 4);
+
+    await start(tester, HomePage(store));
+    expect(find.text('كلمات في المراجعة'), findsOneWidget);
+    expect(find.text('4'), findsWidgets);
+    await shoot(tester, '56_home_word_count');
+
+    await start(tester, StatsPage(store));
+    expect(find.text('كلمات في المراجعة'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('كلمات في المراجعة'),
+          matching: find.byType(Row),
+        ).first,
+        matching: find.text('4'),
+      ),
+      findsOneWidget,
+    );
+    await shoot(tester, '57_stats_word_count');
   });
 }
