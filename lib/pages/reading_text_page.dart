@@ -141,24 +141,17 @@ class _ReadingTextPageState extends State<ReadingTextPage> {
             const SizedBox(height: 12),
           ],
           Panel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final line in text.lines) ...[
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(
-                      line,
-                      style: TextStyle(
-                        fontSize: 14,
-                        height: 1.9,
-                        color: m.inkColor,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                ],
-              ],
+            child: SizedBox(
+              width: double.infinity,
+              // The German text is one paragraph block: every line starts at the
+              // same edge, and a line that wraps stays under its own sentence
+              // instead of jumping to the other side of the page.
+              child: Text(
+                text.text,
+                textDirection: TextDirection.ltr,
+                textAlign: TextAlign.left,
+                style: TextStyle(fontSize: 14, height: 1.9, color: m.inkColor),
+              ),
             ),
           ),
           const SizedBox(height: 18),

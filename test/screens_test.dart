@@ -800,4 +800,26 @@ void main() {
     await shoot(tester, '50_reading_result');
     expect(store.reading[text.id]?.total, text.questions.length);
   });
+
+  testWidgets('a long listening text wraps as one aligned block', (tester) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    final texts = await readingTexts();
+    final text = texts['B1']!.firstWhere((text) => !text.isListening);
+    await start(tester, ReadingTextPage(store: store, text: text));
+    await shoot(tester, '51_reading_text_wrapped');
+    // Every line of the block shares one edge: the rendered paragraph is a
+    // single Text, so there is nothing left-aligned to compare against.
+    final blocks = find.text(text.text);
+    expect(blocks, findsOneWidget);
+    final box = tester.getRect(blocks);
+    final panel = tester.getRect(find.byType(Panel).first);
+    // The block fills the panel's inner width, so no line can drift to the
+    // other edge of the page.
+    expect(box.width, closeTo(panel.width - 28, 1.0));
+  });
 }
