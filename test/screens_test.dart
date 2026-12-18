@@ -8,10 +8,12 @@ import 'helpers.dart';
 import 'package:masar_german/design.dart';
 import 'package:masar_german/main.dart';
 import 'package:masar_german/pages/level_page.dart';
+import 'package:masar_german/pages/grammar_page.dart';
 import 'package:masar_german/pages/level_check_page.dart';
 import 'package:masar_german/pages/daily_plan_page.dart';
 import 'package:masar_german/content_loader.dart';
 import 'package:masar_german/exam.dart';
+import 'package:masar_german/grammar.dart';
 import 'package:masar_german/pages/checkpoint_page.dart';
 import 'package:masar_german/pages/diagnosis_page.dart';
 import 'package:masar_german/pages/mock_exam_page.dart';
@@ -20,6 +22,7 @@ import 'package:masar_german/pages/levels_page.dart';
 import 'package:masar_german/pages/passport_page.dart';
 import 'package:masar_german/pages/practice_page.dart';
 import 'package:masar_german/pages/recall_page.dart';
+import 'package:masar_german/pages/rule_practice_page.dart';
 import 'package:masar_german/pages/tasks_page.dart';
 import 'package:masar_german/pages/review_page.dart';
 import 'package:masar_german/store.dart';
@@ -610,5 +613,53 @@ void main() {
       findsOneWidget,
     );
     await shoot(tester, '42_passport_unit');
+  });
+
+  // Grammar spaced repetition: an empty set of cards, then cards with answers
+  // behind them — one overdue, one not due — and a rule session.
+  testWidgets('grammar cards, nothing answered yet', (tester) async {
+    final store = Store(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 12, 17, 20),
+      levels: [levelA1],
+    );
+    await store.load();
+    await start(tester, GrammarPage(store));
+    await shoot(tester, '43_grammar_empty');
+  });
+
+  testWidgets('grammar cards with answers', (tester) async {
+    var clock = DateTime(2026, 12, 10, 20);
+    final store = Store(
+      MemoryStorage(),
+      clock: () => clock,
+      levels: [levelA1],
+    );
+    await store.load();
+    await store.answerRule('plural', correct: false);
+    await store.answerRule('article', correct: true);
+    await store.answerRule('verb-forms', correct: true);
+    await store.answerRule('verb-forms', correct: true);
+    clock = DateTime(2026, 12, 17, 20);
+    await start(tester, GrammarPage(store));
+    await shoot(tester, '44_grammar_due');
+  });
+
+  testWidgets('rule practice', (tester) async {
+    var clock = DateTime(2026, 12, 10, 20);
+    final store = Store(
+      MemoryStorage(),
+      clock: () => clock,
+      levels: [levelA1],
+    );
+    await store.load();
+    await store.answerRule('plural', correct: false);
+    clock = DateTime(2026, 12, 17, 20);
+    final items = rulePractice(levelA1.lessons, 'plural', random: Random(3));
+    await start(
+      tester,
+      RulePracticePage(store, 'plural', exercises: items),
+    );
+    await shoot(tester, '45_rule_practice');
   });
 }

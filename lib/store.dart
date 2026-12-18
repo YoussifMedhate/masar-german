@@ -87,6 +87,40 @@ class WordState {
   }
 }
 
+/// One grammar rule's card: the FSRS memory state plus the answers that fed it.
+/// Kept apart from [WordState] because a rule is not a word: it has no lesson,
+/// no meaning, and its own schedule.
+class GrammarState {
+  GrammarState({this.card, this.right = 0, this.wrong = 0, this.lastAt, this.lastCorrect});
+
+  FsrsCard? card;
+  int right;
+  int wrong;
+
+  /// When he last answered an item on this rule, and whether he got it right.
+  DateTime? lastAt;
+  bool? lastCorrect;
+
+  Map<String, Object?> toJson() => {
+    'right': right,
+    'wrong': wrong,
+    if (card != null) 'fsrs': card!.toJson(),
+    if (lastAt != null) 'last': lastAt!.toIso8601String(),
+    if (lastCorrect != null) 'ok': lastCorrect,
+  };
+
+  static GrammarState fromJson(Map<String, Object?> json) {
+    final raw = json['fsrs'];
+    return GrammarState(
+      card: raw is Map<String, Object?> ? FsrsCard.fromJson(raw) : null,
+      right: (json['right'] as num?)?.toInt() ?? 0,
+      wrong: (json['wrong'] as num?)?.toInt() ?? 0,
+      lastAt: DateTime.tryParse('${json['last']}'),
+      lastCorrect: json['ok'] is bool ? json['ok'] as bool : null,
+    );
+  }
+}
+
 class DueWord {
   const DueWord(this.lesson, this.word, this.state);
 
@@ -264,6 +298,10 @@ class Store extends ChangeNotifier {
   static const sessionCapChoices = [20, 40, 60, 100];
   final Map<String, WordState> words = {};
 
+  /// Grammar rules he has answered items on, keyed by rule id. A rule with no
+  /// entry has never been measured, which is not the same as being due.
+  final Map<String, GrammarState> grammar = {};
+
   /// Words he starred to keep close, keyed the same way as [words].
   final Set<String> favourites = {};
   final Set<String> studyDays = {};
@@ -339,6 +377,15 @@ class Store extends ChangeNotifier {
     }
     final exam = data['exam'];
     if (exam is Map<String, Object?>) examAttempt = ExamAttempt.fromJson(exam);
+    final rules = data['grammar'];
+    if (rules is Map<String, Object?>) {
+      for (final entry in rules.entries) {
+        final value = entry.value;
+        if (value is Map<String, Object?>) {
+          grammar[entry.key] = GrammarState.fromJson(value);
+        }
+      }
+    }
     final perDay = (data['newPerDay'] as num?)?.toInt();
     if (perDay != null) newCardsPerDay = perDay.clamp(0, 100);
     final cap = (data['cap'] as num?)?.toInt();
@@ -441,6 +488,7 @@ class Store extends ChangeNotifier {
     'favs': favourites.toList()..sort(),
     'days': studyDays.toList()..sort(),
     'words': {for (final e in words.entries) e.key: e.value.toJson()},
+    'grammar': {for (final e in grammar.entries) e.key: e.value.toJson()},
     'notes': notes,
     'skills': skills,
     'startLessons': startLessons,
@@ -866,6 +914,37 @@ class Store extends ChangeNotifier {
 
   /// One line per wrong answer: which word, what was asked, and the pattern it
   /// belongs to. Error-pattern analysis reads this instead of guessing later.
+  /// One answer on a grammar item. The rule's card goes through the same FSRS
+  /// scheduler the words use, so a rule he keeps missing comes back soon and a
+  /// rule he holds stretches out.
+  Future<void> answerRule(String rule, {required bool correct}) async {
+    final state = grammar.putIfAbsent(rule, () => GrammarState());
+    final current = now;
+    state.card = fsrs.answer(
+      state.card ?? _newRuleCard(correct, current),
+      Grade.of(correct: correct),
+      now: current,
+    );
+    if (correct) {
+      state.right += 1;
+    } else {
+      state.wrong += 1;
+    }
+    state.lastAt = current;
+    state.lastCorrect = correct;
+    await save();
+    notifyListeners();
+  }
+
+  /// The card a rule starts with. FSRS reads [FsrsCard.reviews] to tell a card
+  /// that has never been answered, so this one starts empty and the first
+  /// answer is what schedules it.
+  FsrsCard _newRuleCard(bool correct, DateTime current) => FsrsCard(
+    stability: 0,
+    difficulty: 0,
+    due: current,
+  );
+
   void logMistake(Word word, {required String kind}) {
     mistakes.add(
       Mistake(

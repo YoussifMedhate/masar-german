@@ -651,6 +651,27 @@ class Bar extends StatelessWidget {
   }
 }
 
+
+/// The month names the app prints, January first.
+const _arabicMonths = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+];
+
+/// A date the way the app writes it: 12 ديسمبر 2026.
+String arabicDate(DateTime at) =>
+    '${at.day} ${_arabicMonths[at.month - 1]} ${at.year}';
+
 /// Latin/numeric runs stay left-to-right inside an RTL page, like the desktop's
 /// TextBlock.num.
 class Num extends StatelessWidget {

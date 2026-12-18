@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../design.dart';
 import '../quiz.dart';
+import '../grammar.dart';
 import '../store.dart';
+import 'grammar_page.dart';
 
 class ReviewPage extends StatelessWidget {
   const ReviewPage(this.store, {this.random, super.key});
@@ -114,6 +116,56 @@ class ReviewPage extends StatelessWidget {
                   ),
                 ),
               ],
+            ],
+          ),
+        ),
+        // Grammar cards sit beside the word queue: a rule comes back on its own
+        // schedule, and the card carries the reason it is due.
+        const SizedBox(height: 16),
+        Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.rule_outlined, size: 18, color: m.accent),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'قواعد مستحقة',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: m.inkColor,
+                      ),
+                    ),
+                  ),
+                  MixedText(
+                    dueGrammarCards(store).isEmpty
+                        ? 'مفيش قاعدة مستحقة'
+                        : '${dueGrammarCards(store).length} قاعدة',
+                    style: TextStyle(fontSize: 12, color: m.muted),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'كل قاعدة ليها كارت بيتجدول من إجاباتك على تمارينها، والكارت بيقول '
+                'سبب استحقاقه.',
+                style: TextStyle(fontSize: 11.5, height: 1.7, color: m.muted),
+              ),
+              const SizedBox(height: 10),
+              MasarButton(
+                'افتح قواعد المراجعة',
+                icon: Icons.arrow_back_rounded,
+                kind: ButtonKind.ghost,
+                expand: true,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => GrammarPage(store),
+                  ),
+                ),
+              ),
             ],
           ),
         ),

@@ -1,3 +1,4 @@
+import 'design.dart';
 import 'exam.dart';
 import 'model.dart';
 import 'store.dart';
@@ -31,25 +32,8 @@ String passportSkillLabel(String skill) => switch (skill) {
 /// explained instead of looking like a gap in the data.
 const speakingWhy = 'مفيش حد بيسمعك في التطبيق، والتقييم الذاتي مش قياس';
 
-/// The month names the passport prints, January first.
-const _months = [
-  'يناير',
-  'فبراير',
-  'مارس',
-  'أبريل',
-  'مايو',
-  'يونيو',
-  'يوليو',
-  'أغسطس',
-  'سبتمبر',
-  'أكتوبر',
-  'نوفمبر',
-  'ديسمبر',
-];
-
 /// A date the way the passport writes it: 12 ديسمبر 2026.
-String passportDate(DateTime at) =>
-    '${at.day} ${_months[at.month - 1]} ${at.year}';
+String passportDate(DateTime at) => arabicDate(at);
 
 /// One measured figure, with what produced it and when.
 class SkillEvidence {

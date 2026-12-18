@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../design.dart';
 import '../exercises.dart';
+import '../grammar.dart';
 import '../model.dart';
 import '../speech.dart';
 import '../store.dart';
@@ -64,6 +65,12 @@ class _PracticePageState extends State<PracticePage> {
     await widget.store.bumpSkill(
       exercise.kind == ExerciseKind.dictation ? 'listening' : 'production',
     );
+    // The rule this item tests gets the answer too, so a grammar card is
+    // scheduled from the items that belong to it.
+    final rule = ruleOfExercise(exercise);
+    if (rule != null) {
+      await widget.store.answerRule(rule, correct: correct ?? false);
+    }
     if (!mounted) return;
     if (index + 1 >= exercises.length) {
       setState(() => finished = true);
