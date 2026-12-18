@@ -97,6 +97,28 @@ void main() {
       }
     });
 
+    test('the meanings are the vetted ones, spelled out', () {
+      // «ترايزة» shipped once instead of «ترابيزة»: a meaning that exists is
+      // not a meaning that is spelled right, so the exact words are pinned
+      // here and a change has to be made deliberately.
+      expect(
+        [for (final pair in minimalPairs) pair.aAr],
+        ['مدينة', 'سرير', 'كلب', 'رجل', 'كنيسة', 'ترابيزة', 'عشرة', 'لي'],
+      );
+      expect(
+        [for (final pair in minimalPairs) pair.bAr],
+        ['دولة', 'حوض زرع', 'قبعة', 'نبيت', 'كرزة', 'سمكة', 'يشوف', 'إحنا'],
+      );
+    });
+
+    test('a meaning is Arabic only, with no stray Latin letters or digits', () {
+      for (final pair in minimalPairs) {
+        for (final meaning in [pair.aAr, pair.bAr]) {
+          expect(RegExp(r'[A-Za-z0-9]').hasMatch(meaning), isFalse, reason: meaning);
+        }
+      }
+    });
+
     test('no word is used twice across pairs', () {
       final seen = <String>{};
       for (final pair in minimalPairs) {
